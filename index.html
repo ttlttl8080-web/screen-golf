@@ -70,6 +70,30 @@
       <div id="participantToggleBar" class="flex items-center gap-1.5"></div>
     </div>
 
+    <!-- 방 코드(Room Code) & 실시간 동기화 바 -->
+    <div class="max-w-5xl mx-auto px-3 sm:px-4 py-2 border-t border-[#162b21] bg-[#0a1510] flex flex-wrap items-center justify-between gap-2">
+      <div class="flex flex-wrap items-center gap-1.5 flex-1 min-w-[220px]">
+        <span class="text-[10px] font-bold text-emerald-300/90 shrink-0">방 코드:</span>
+        <input type="text" id="roomCodeInput" value="GOLF-01" placeholder="예: GOLF-01"
+          class="w-24 sm:w-28 px-2 py-1 rounded-lg bg-[#09120e] border border-[#244334] text-white text-xs font-extrabold tracking-wider uppercase focus:outline-none focus:border-emerald-400" />
+        <button type="button" onclick="window.joinRoom()"
+          class="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-[#052e16] text-[11px] font-extrabold transition active:scale-95 shrink-0">
+          입장/변경
+        </button>
+        <button type="button" onclick="window.copyRoomCode()"
+          class="px-2.5 py-1 rounded-lg bg-[#162a21] hover:bg-[#1e382c] border border-[#284a3a] text-emerald-200 text-[11px] font-bold transition active:scale-95 shrink-0">
+          방 코드 복사
+        </button>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" onclick="window.switchTab('settings')" id="syncStatusBadge"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-slate-800/80 text-slate-300 border border-slate-600/50 transition hover:brightness-110">
+          <span id="syncStatusDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+          <span id="syncStatusText">오프라인 (로컬 모드)</span>
+        </button>
+      </div>
+    </div>
+
     <!-- 4개 탭 네비게이션 -->
     <nav class="max-w-5xl mx-auto px-2 sm:px-4 flex gap-1 border-t border-[#162b21] bg-[#0b1611]">
       <button type="button" onclick="window.switchTab('input')" id="tabBtn-input" class="flex-1 py-2.5 text-[11px] sm:text-sm font-extrabold border-b-2 transition">
@@ -371,6 +395,47 @@
 
     <!-- ==================== 4. 스코어카드 / 설정 탭 ==================== -->
     <section id="tab-settings" class="hidden space-y-5">
+      <!-- Firebase Firestore 실시간 동기화 설정 -->
+      <div class="bg-[#112019] border border-emerald-500/40 rounded-2xl p-4 sm:p-5 space-y-3.5 shadow-lg">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#1e382c] pb-2.5">
+          <div>
+            <h3 class="text-base font-extrabold text-white flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>
+              Firebase Firestore 실시간 동기화 설정
+            </h3>
+            <p class="text-[11px] text-emerald-200/70 mt-0.5">
+              Firebase 웹 앱의 <code class="text-emerald-300">firebaseConfig</code> JSON을 붙여넣고 저장하면 현재 방 코드(<strong id="settingsRoomCodeLabel" class="text-amber-300">GOLF-01</strong>)로 실시간 동기화됩니다.
+            </p>
+          </div>
+          <span id="settingsSyncPill" class="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-slate-800 text-slate-300 border border-slate-600/50">
+            미연결
+          </span>
+        </div>
+
+        <textarea id="firebaseConfigInput" rows="5"
+          placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","storageBucket":"...","messagingSenderId":"...","appId":"..."}'
+          class="w-full rounded-xl bg-[#09120e] border border-[#244334] text-emerald-100 font-mono text-[11px] sm:text-xs p-3 focus:outline-none focus:border-emerald-400"></textarea>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="window.saveFirebaseConfigAndConnect()"
+            class="flex-1 min-w-[140px] py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#052e16] font-extrabold text-xs sm:text-sm transition active:scale-[0.98]">
+            저장 & 실시간 연결
+          </button>
+          <button type="button" onclick="window.disconnectFirebase()"
+            class="py-2.5 px-3.5 rounded-xl bg-[#182e24] hover:bg-[#224133] border border-[#284a3a] text-emerald-200 font-bold text-xs sm:text-sm transition">
+            연결 해제
+          </button>
+          <button type="button" onclick="window.clearFirebaseConfig()"
+            class="py-2.5 px-3.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 font-bold text-xs sm:text-sm transition">
+            설정 삭제
+          </button>
+        </div>
+        <p class="text-[10px] text-emerald-300/60 leading-relaxed">
+          ※ Firebase 콘솔 → 프로젝트 설정 → 웹 앱 추가 시 나오는 객체(`{ ... }`)를 JSON 형식으로 입력해 주세요. (키와 값에 큰따옴표 `"` 사용)<br>
+          ※ Firestore 규칙(Rules)에서 라운드 기간 동안 읽기/쓰기 권한이 열려 있어야 모든 참여자가 동기화됩니다.
+        </p>
+      </div>
+
       <!-- 전체 스코어카드 -->
       <div class="bg-[#112019] border border-[#1e382c] rounded-2xl overflow-hidden">
         <div class="px-4 py-3 border-b border-[#1e382c] bg-[#14261e] flex items-center justify-between">
@@ -560,6 +625,216 @@
       let currentTab = 'input';
       let handiSelectedRanking = [];
       let toastTimer = null;
+
+      // ==================== Firebase 실시간 동기화 상태 ====================
+      const STORAGE_KEY_ROOM = 'sg_room_code_v1';
+      const STORAGE_KEY_FB = 'sg_firebase_config_v1';
+      const STORAGE_KEY_STATE = 'sg_local_state_v1';
+
+      let roomCode = (localStorage.getItem(STORAGE_KEY_ROOM) || 'GOLF-01').toUpperCase();
+      let fbApp = null;
+      let fbDb = null;
+      let fbUnsub = null;
+      let fbModules = null;
+      let isRemoteUpdate = false;
+      let syncState = 'offline'; // 'offline' | 'connecting' | 'synced' | 'error'
+      let syncErrorMsg = '';
+      let saveDebounceTimer = null;
+
+      function updateSyncBadgeUI() {
+        const badge = document.getElementById('syncStatusBadge');
+        const dot = document.getElementById('syncStatusDot');
+        const text = document.getElementById('syncStatusText');
+        const pill = document.getElementById('settingsSyncPill');
+        const roomLabel = document.getElementById('settingsRoomCodeLabel');
+        const roomInput = document.getElementById('roomCodeInput');
+
+        if (roomLabel) roomLabel.textContent = roomCode;
+        if (roomInput && document.activeElement !== roomInput) roomInput.value = roomCode;
+
+        if (!badge || !dot || !text) return;
+        if (syncState === 'synced') {
+          badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-400/50 transition';
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+          text.textContent = `실시간 동기화 중 (${roomCode})`;
+          if (pill) {
+            pill.className = 'px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-400/50';
+            pill.textContent = `동기화 중 · ${roomCode}`;
+          }
+        } else if (syncState === 'connecting') {
+          badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-amber-500/20 text-amber-300 border border-amber-400/50 transition';
+          dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-ping';
+          text.textContent = '연결 중...';
+          if (pill) {
+            pill.className = 'px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-amber-500/20 text-amber-300 border border-amber-400/50';
+            pill.textContent = '연결 중...';
+          }
+        } else if (syncState === 'error') {
+          badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-rose-500/20 text-rose-300 border border-rose-400/50 transition';
+          dot.className = 'w-2 h-2 rounded-full bg-rose-400';
+          text.textContent = syncErrorMsg ? `오류: ${syncErrorMsg}` : '연결 오류 (설정 확인)';
+          if (pill) {
+            pill.className = 'px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-rose-500/20 text-rose-300 border border-rose-400/50';
+            pill.textContent = '연결 오류';
+          }
+        } else {
+          badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-slate-800/80 text-slate-300 border border-slate-600/50 transition';
+          dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+          text.textContent = '오프라인 (로컬 모드)';
+          if (pill) {
+            pill.className = 'px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-slate-800 text-slate-300 border border-slate-600/50';
+            pill.textContent = '미연결';
+          }
+        }
+      }
+
+      function saveLocalBackup() {
+        try {
+          localStorage.setItem(STORAGE_KEY_STATE, JSON.stringify(state));
+        } catch (e) {}
+      }
+
+      function scheduleCloudSave() {
+        saveLocalBackup();
+        if (isRemoteUpdate || !fbDb || !fbModules || syncState !== 'synced') return;
+        clearTimeout(saveDebounceTimer);
+        saveDebounceTimer = setTimeout(async () => {
+          try {
+            const docRef = fbModules.doc(fbDb, 'screen_golf_rooms', roomCode);
+            const payload = {
+              state: JSON.parse(JSON.stringify(state)),
+              updatedAt: Date.now()
+            };
+            await fbModules.setDoc(docRef, payload, { merge: true });
+          } catch (e) {
+            syncState = 'error';
+            syncErrorMsg = '저장 권한 확인';
+            updateSyncBadgeUI();
+            showToast('Firestore 저장 실패: 규칙(Rules)을 확인하세요.', true);
+          }
+        }, 180);
+      }
+
+      async function loadFirebaseModules() {
+        if (fbModules) return fbModules;
+        const [appMod, fsMod] = await Promise.all([
+          import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js'),
+          import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js')
+        ]);
+        fbModules = {
+          initializeApp: appMod.initializeApp,
+          getApps: appMod.getApps,
+          deleteApp: appMod.deleteApp,
+          getFirestore: fsMod.getFirestore,
+          doc: fsMod.doc,
+          setDoc: fsMod.setDoc,
+          onSnapshot: fsMod.onSnapshot
+        };
+        return fbModules;
+      }
+
+      function applyIncomingState(remoteState) {
+        if (!remoteState || typeof remoteState !== 'object') return;
+        isRemoteUpdate = true;
+        try {
+          if (Array.isArray(remoteState.activeMask) && remoteState.activeMask.length === 5) {
+            state.activeMask = remoteState.activeMask;
+          }
+          if (remoteState.settings) {
+            state.settings = Object.assign(state.settings, remoteState.settings);
+          }
+          if (Array.isArray(remoteState.holes) && remoteState.holes.length === 18) {
+            state.holes = remoteState.holes;
+          }
+          if (remoteState.handiMatrix) {
+            state.handiMatrix = remoteState.handiMatrix;
+          }
+          if (Array.isArray(remoteState.handiHistory)) {
+            state.handiHistory = remoteState.handiHistory;
+          }
+          state.handiLastDiff = remoteState.handiLastDiff || null;
+          state.manualRankOrder = remoteState.manualRankOrder || null;
+          saveLocalBackup();
+          renderCurrentTab();
+        } finally {
+          isRemoteUpdate = false;
+        }
+      }
+
+      async function connectToFirestore(configObj) {
+        if (!configObj || !configObj.apiKey || !configObj.projectId) {
+          syncState = 'error';
+          syncErrorMsg = '설정 값 부족';
+          updateSyncBadgeUI();
+          return;
+        }
+        syncState = 'connecting';
+        syncErrorMsg = '';
+        updateSyncBadgeUI();
+
+        try {
+          const mods = await loadFirebaseModules();
+          if (fbUnsub) {
+            fbUnsub();
+            fbUnsub = null;
+          }
+          if (fbApp) {
+            try { await mods.deleteApp(fbApp); } catch (e) {}
+            fbApp = null;
+          }
+          fbApp = mods.initializeApp(configObj, `sg-app-${Date.now()}`);
+          fbDb = mods.getFirestore(fbApp);
+
+          const docRef = mods.doc(fbDb, 'screen_golf_rooms', roomCode);
+          fbUnsub = mods.onSnapshot(
+            docRef,
+            (snap) => {
+              syncState = 'synced';
+              syncErrorMsg = '';
+              updateSyncBadgeUI();
+              if (snap.exists()) {
+                const data = snap.data();
+                if (data && data.state) applyIncomingState(data.state);
+              } else {
+                // 방 문서가 처음이면 현재 로컬 상태로 초기화 생성
+                scheduleCloudSave();
+              }
+            },
+            (err) => {
+              syncState = 'error';
+              syncErrorMsg = err && err.code ? err.code : '구독 오류';
+              updateSyncBadgeUI();
+              showToast('실시간 연결 오류: Firebase 설정 및 규칙을 확인하세요.', true);
+            }
+          );
+        } catch (e) {
+          syncState = 'error';
+          syncErrorMsg = '초기화 실패';
+          updateSyncBadgeUI();
+          showToast('Firebase 연결 실패: JSON 형식을 확인하세요.', true);
+        }
+      }
+
+      function initRoomAndSyncOnBoot() {
+        try {
+          const savedStateRaw = localStorage.getItem(STORAGE_KEY_STATE);
+          if (savedStateRaw) applyIncomingState(JSON.parse(savedStateRaw));
+        } catch (e) {}
+
+        const savedFbRaw = localStorage.getItem(STORAGE_KEY_FB);
+        const fbInput = document.getElementById('firebaseConfigInput');
+        if (savedFbRaw) {
+          if (fbInput) fbInput.value = savedFbRaw;
+          try {
+            const parsed = JSON.parse(savedFbRaw);
+            connectToFirestore(parsed);
+          } catch (e) {
+            syncState = 'error';
+            syncErrorMsg = 'JSON 오류';
+          }
+        }
+        updateSyncBadgeUI();
+      }
 
       function getActiveIndices() {
         const res = [];
@@ -875,6 +1150,7 @@
 
       function renderCurrentTab() {
         renderHeader();
+        updateSyncBadgeUI();
         ['input', 'settlement', 'handi', 'settings'].forEach(t => {
           document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== currentTab);
           const btn = document.getElementById(`tabBtn-${t}`);
@@ -1364,6 +1640,80 @@
       }
 
       // ==================== 전역(window) 등록 ====================
+      window.joinRoom = function () {
+        const input = document.getElementById('roomCodeInput');
+        const nextCode = (input ? input.value : '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+        if (!nextCode) {
+          showToast('방 코드를 입력하세요. (예: GOLF-01)', true);
+          return;
+        }
+        roomCode = nextCode;
+        localStorage.setItem(STORAGE_KEY_ROOM, roomCode);
+        if (input) input.value = roomCode;
+        updateSyncBadgeUI();
+
+        const savedFbRaw = localStorage.getItem(STORAGE_KEY_FB);
+        if (savedFbRaw) {
+          try {
+            connectToFirestore(JSON.parse(savedFbRaw));
+            showToast(`방 [${roomCode}] 입장 및 실시간 연결을 시작합니다.`);
+          } catch (e) {
+            showToast('저장된 Firebase 설정 JSON이 올바르지 않습니다.', true);
+          }
+        } else {
+          showToast(`방 코드 [${roomCode}] 적용됨 (실시간 연동은 카드/설정에서 Firebase 설정)`);
+        }
+      };
+
+      window.copyRoomCode = function () {
+        const text = `[스크린골프 방 코드]\n방 코드: ${roomCode}\n접속 링크: ${window.location.href}`;
+        copyTextToClipboard(text, `방 코드(${roomCode})와 링크가 복사되었습니다!`);
+      };
+
+      window.saveFirebaseConfigAndConnect = function () {
+        const raw = (document.getElementById('firebaseConfigInput').value || '').trim();
+        if (!raw) {
+          showToast('firebaseConfig JSON을 입력해 주세요.', true);
+          return;
+        }
+        try {
+          const parsed = JSON.parse(raw);
+          if (!parsed.apiKey || !parsed.projectId) {
+            showToast('apiKey와 projectId가 포함된 JSON이어야 합니다.', true);
+            return;
+          }
+          localStorage.setItem(STORAGE_KEY_FB, JSON.stringify(parsed, null, 2));
+          connectToFirestore(parsed);
+          showToast('Firebase 설정 저장 완료! 실시간 연결 중...');
+        } catch (e) {
+          showToast('올바른 JSON 형식이 아닙니다. 큰따옴표(")를 확인하세요.', true);
+        }
+      };
+
+      window.disconnectFirebase = async function () {
+        if (fbUnsub) {
+          fbUnsub();
+          fbUnsub = null;
+        }
+        if (fbApp && fbModules) {
+          try { await fbModules.deleteApp(fbApp); } catch (e) {}
+          fbApp = null;
+        }
+        fbDb = null;
+        syncState = 'offline';
+        syncErrorMsg = '';
+        updateSyncBadgeUI();
+        showToast('실시간 동기화 연결을 해제했습니다. (로컬 모드)');
+      };
+
+      window.clearFirebaseConfig = async function () {
+        await window.disconnectFirebase();
+        localStorage.removeItem(STORAGE_KEY_FB);
+        const fbInput = document.getElementById('firebaseConfigInput');
+        if (fbInput) fbInput.value = '';
+        showToast('저장된 Firebase 설정을 삭제했습니다.');
+      };
+
       window.switchTab = function (tab) {
         currentTab = tab;
         renderCurrentTab();
@@ -1377,6 +1727,7 @@
         }
         state.activeMask[pIdx] = !state.activeMask[pIdx];
         state.manualRankOrder = null;
+        scheduleCloudSave();
         renderCurrentTab();
         const afterCount = getActiveIndices().length;
         showToast(`${PLAYERS[pIdx]} ${state.activeMask[pIdx] ? '참여' : '불참'} 처리 (${afterCount}인 모드)`);
@@ -1392,18 +1743,21 @@
         const oldPar = h.par;
         h.par = par;
         if (!h.completed) h.scores = h.scores.map(s => (s === oldPar ? par : s));
+        scheduleCloudSave();
         renderHoleInputView();
       };
 
       window.toggleHoleDouble = function () {
         const h = state.holes[currentHoleIdx];
         h.manualDouble = !getHoleDoubleInfo(currentHoleIdx).isDouble;
+        scheduleCloudSave();
         renderHoleInputView();
       };
 
       window.changeScore = function (pIdx, delta) {
         const h = state.holes[currentHoleIdx];
         h.scores[pIdx] = Math.max(1, h.scores[pIdx] + delta);
+        scheduleCloudSave();
         renderHoleInputView();
       };
 
@@ -1411,6 +1765,7 @@
         const h = state.holes[currentHoleIdx];
         const parsed = parseInt(val, 10);
         h.scores[pIdx] = isNaN(parsed) || parsed < 1 ? h.par : parsed;
+        scheduleCloudSave();
         renderHoleInputView();
       };
 
@@ -1422,6 +1777,7 @@
           m.ob = false;
           m.penalty = false;
         }
+        scheduleCloudSave();
         renderHoleInputView();
       };
 
@@ -1434,6 +1790,7 @@
 
       window.completeAndNextHole = function () {
         state.holes[currentHoleIdx].completed = true;
+        scheduleCloudSave();
         if (currentHoleIdx < 17) {
           currentHoleIdx++;
           renderHoleInputView();
@@ -1454,11 +1811,13 @@
         newOrder[rIdx] = newOrder[targetIdx];
         newOrder[targetIdx] = temp;
         state.manualRankOrder = newOrder;
+        scheduleCloudSave();
         renderSettlementView();
       };
 
       window.resetAutoRankOrder = function () {
         state.manualRankOrder = null;
+        scheduleCloudSave();
         renderSettlementView();
         showToast('1:1 핸디 승수 기반 자동 순위로 재정렬되었습니다.');
       };
@@ -1533,6 +1892,7 @@
           actives: activeIdxs.map(i => PLAYERS[i])
         });
         state.handiLastDiff = diff;
+        scheduleCloudSave();
         renderHandiView();
         showToast(`미참여자(${absentIdxs.map(i => PLAYERS[i]).join(', ')}) 핸디 +1 반영 완료!`);
       };
@@ -1555,6 +1915,7 @@
         state.handiHistory.unshift({ id: Date.now(), type: 'round', date: dateStr, ranking: [...handiSelectedRanking] });
         state.handiLastDiff = diff;
         handiSelectedRanking = Array(getActivePlayers().length).fill('');
+        scheduleCloudSave();
         renderHandiView();
         showToast('핸디가 반영되었습니다!');
       };
@@ -1579,6 +1940,7 @@
           }
         }
         state.handiLastDiff = null;
+        scheduleCloudSave();
         renderHandiView();
         showToast('직전 핸디 반영을 취소했습니다.');
       };
@@ -1613,6 +1975,7 @@
         state.handiMatrix[a][b] = val;
         state.handiMatrix[b][a] = -val;
         state.handiLastDiff = null;
+        scheduleCloudSave();
         renderHandiView();
         window.closeHandiEditModal();
         showToast(`${a} ↔ ${b} 핸디가 수정되었습니다.`);
@@ -1622,6 +1985,7 @@
         state.handiHistory = [];
         state.handiLastDiff = null;
         handiSelectedRanking = Array(getActivePlayers().length).fill('');
+        scheduleCloudSave();
         renderHandiView();
         window.closeHandiEditModal();
         showToast('핸디가 초기 기본값으로 리셋되었습니다.');
@@ -1633,6 +1997,7 @@
         MUCK_ITEMS.forEach(item => {
           state.settings.muckFees[item.key] = Math.max(0, parseInt(document.getElementById(`muckFee-${item.key}`).value || 1000, 10));
         });
+        scheduleCloudSave();
         renderCurrentTab();
         showToast('설정이 저장되었습니다!');
       };
@@ -1698,12 +2063,14 @@
         state.holes = DEFAULT_PARS.map(par => createEmptyHole(par));
         state.manualRankOrder = null;
         currentHoleIdx = 0;
+        scheduleCloudSave();
         window.closeResetModal();
         currentTab = 'input';
         renderCurrentTab();
         showToast('라운드 스코어가 초기화되었습니다.');
       };
 
+      initRoomAndSyncOnBoot();
       renderCurrentTab();
     })();
   </script>
