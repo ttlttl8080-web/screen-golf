@@ -1,0 +1,1711 @@
+<!DOCTYPE html>
+<html lang="ko" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>5인/4인 스크린골프 통합 정산 & 핸디 매니저</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['"Noto Sans KR"', 'sans-serif'] }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #09120e;
+      color: #f0fdf4;
+      font-family: 'Noto Sans KR', sans-serif;
+      background-image: radial-gradient(circle at 50% 0%, #153324 0%, #09120e 55%);
+      background-attachment: fixed;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #09120e; }
+    ::-webkit-scrollbar-thumb { background: #1e382c; border-radius: 9999px; }
+  </style>
+</head>
+<body class="min-h-screen antialiased pb-24">
+  <!-- 상단 고정 헤더 -->
+  <header class="sticky top-0 z-30 backdrop-blur-md bg-[#09120e]/95 border-b border-[#1e382c]">
+    <div class="max-w-5xl mx-auto px-3 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <div class="w-8 h-8 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 shrink-0">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-1.5">
+            <h1 class="text-sm font-extrabold text-white tracking-tight leading-tight">스크린골프 통합 정산</h1>
+            <span id="modeBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+              5인 모드
+            </span>
+          </div>
+          <p class="text-[10px] text-emerald-400/80" id="headerSubText">참여 5명 · 타당 1,000원</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <button type="button" onclick="window.copyKakaoSummary()" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#FEE500] hover:bg-[#f5dc00] text-[#191919] text-xs font-extrabold transition active:scale-95 shadow-sm">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 3C6.48 3 2 6.58 2 11c0 2.86 1.88 5.37 4.71 6.81-.2.74-.75 2.71-.86 3.13-.13.52.19.51.4.37.17-.11 2.66-1.81 3.74-2.54.65.09 1.32.14 2.01.14 5.52 0 10-3.58 10-8S17.52 3 12 3z"/>
+          </svg>
+          카톡 공유
+        </button>
+      </div>
+    </div>
+
+    <!-- 참여자(5인/4인) 토글 바 -->
+    <div class="max-w-5xl mx-auto px-3 sm:px-4 py-2 border-t border-[#162b21] bg-[#0c1813] flex items-center gap-2 overflow-x-auto no-scrollbar">
+      <span class="text-[10px] font-bold text-emerald-300/80 shrink-0">참여 선택:</span>
+      <div id="participantToggleBar" class="flex items-center gap-1.5"></div>
+    </div>
+
+    <!-- 4개 탭 네비게이션 -->
+    <nav class="max-w-5xl mx-auto px-2 sm:px-4 flex gap-1 border-t border-[#162b21] bg-[#0b1611]">
+      <button type="button" onclick="window.switchTab('input')" id="tabBtn-input" class="flex-1 py-2.5 text-[11px] sm:text-sm font-extrabold border-b-2 transition">
+        ⛳ 홀 입력
+      </button>
+      <button type="button" onclick="window.switchTab('settlement')" id="tabBtn-settlement" class="flex-1 py-2.5 text-[11px] sm:text-sm font-bold border-b-2 transition">
+        💰 등수/정산
+      </button>
+      <button type="button" onclick="window.switchTab('handi')" id="tabBtn-handi" class="flex-1 py-2.5 text-[11px] sm:text-sm font-bold border-b-2 transition">
+        🎯 핸디 계산기
+      </button>
+      <button type="button" onclick="window.switchTab('settings')" id="tabBtn-settings" class="flex-1 py-2.5 text-[11px] sm:text-sm font-bold border-b-2 transition">
+        📋 카드/설정
+      </button>
+    </nav>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-3 sm:px-4 pt-4 space-y-5">
+    <!-- ==================== 1. 홀 입력 탭 ==================== -->
+    <section id="tab-input" class="space-y-4">
+      <!-- 1H~18H 선택 바 -->
+      <div class="bg-[#112019] border border-[#1e382c] rounded-2xl p-2.5">
+        <div id="holeSelectorBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+      </div>
+
+      <!-- 현재 홀 컨트롤 & 배판 상태 헤더 -->
+      <div class="bg-[#112019] border border-[#1e382c] rounded-2xl p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="text-2xl font-extrabold text-white tracking-tight" id="currentHoleTitle">1H</div>
+          <div class="flex items-center bg-[#09120e] rounded-xl p-1 border border-[#1e382c]" id="parButtons">
+            <button type="button" onclick="window.setHolePar(3)" class="px-2.5 py-1 rounded-lg text-xs font-bold transition" data-par="3">Par 3</button>
+            <button type="button" onclick="window.setHolePar(4)" class="px-2.5 py-1 rounded-lg text-xs font-bold transition" data-par="4">Par 4</button>
+            <button type="button" onclick="window.setHolePar(5)" class="px-2.5 py-1 rounded-lg text-xs font-bold transition" data-par="5">Par 5</button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="px-3 py-1.5 rounded-xl bg-[#09120e] border border-[#1e382c] text-xs font-bold text-emerald-300">
+            타당 <span id="currentHoleUnitMoney" class="text-white text-sm ml-1">1,000원</span>
+          </div>
+          <button type="button" id="btnDoubleToggle" onclick="window.toggleHoleDouble()" class="px-3 py-1.5 rounded-xl text-xs font-extrabold border transition flex items-center gap-1.5"></button>
+        </div>
+      </div>
+
+      <!-- 배판 사유 안내 -->
+      <div id="doubleReasonBanner" class="hidden rounded-xl bg-amber-500/15 border border-amber-500/40 px-4 py-2.5 text-xs text-amber-200 flex items-center gap-2">
+        <span class="text-base">🔥</span>
+        <span id="doubleReasonText"></span>
+      </div>
+
+      <!-- 플레이어 홀 입력 카드 -->
+      <div id="playerHoleCards" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+
+      <!-- 이번 홀 즉시 정산 패널 -->
+      <div class="bg-[#112019] border border-emerald-500/40 rounded-2xl overflow-hidden shadow-xl">
+        <div class="px-4 py-3 bg-[#142a20] border-b border-[#1e382c] flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+            <h3 class="text-sm sm:text-base font-extrabold text-white" id="instantTitle">1H 즉시 정산</h3>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5" id="instantBadges"></div>
+        </div>
+
+        <div class="p-3.5 sm:p-4 space-y-4">
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-emerald-300">💸 타당 송금 정산 (최소 거래)</span>
+              <span class="text-[11px] text-emerald-200/70" id="instantUnitLabel">타당 1,000원</span>
+            </div>
+            <div id="instantTransfersList" class="bg-[#09120e] border border-[#1e382c] rounded-xl p-3 space-y-1.5"></div>
+          </div>
+
+          <div class="space-y-2">
+            <span class="text-xs font-extrabold text-emerald-300">📊 개인별 이번 홀 타당 손익 (버디 -1타 보정 반영)</span>
+            <div id="instantPlayerNets" class="grid grid-cols-2 sm:grid-cols-5 gap-2"></div>
+          </div>
+
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-amber-300" id="instantMuckTitle">🍽️ 이번 홀 먹내기 정산 (5등 수령 적립)</span>
+              <span class="text-[11px] font-bold text-amber-400" id="instantMuckTotalsLabel">이번 홀 0원 · 누적 0원</span>
+            </div>
+            <div id="instantMuckList" class="bg-[#09120e] border border-[#1e382c] rounded-xl p-3 space-y-1.5"></div>
+          </div>
+
+          <button type="button" onclick="window.copyCurrentHoleSettlement()" class="w-full py-2.5 rounded-xl bg-[#FEE500] hover:bg-[#f5dc00] text-[#191919] text-xs sm:text-sm font-extrabold transition active:scale-[0.98] flex items-center justify-center gap-1.5 shadow-sm">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 3C6.48 3 2 6.58 2 11c0 2.86 1.88 5.37 4.71 6.81-.2.74-.75 2.71-.86 3.13-.13.52.19.51.4.37.17-.11 2.66-1.81 3.74-2.54.65.09 1.32.14 2.01.14 5.52 0 10-3.58 10-8S17.52 3 12 3z"/>
+            </svg>
+            이번 홀 결과 복사 (카톡 공유용)
+          </button>
+        </div>
+      </div>
+
+      <!-- 하단 이전/다음 홀 버튼 -->
+      <div class="bg-[#112019] border border-[#1e382c] rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="text-xs text-emerald-200/80 space-y-0.5">
+          <div>이번 홀 모인 먹값: <strong id="currentHoleMuckTotal" class="text-amber-400 text-sm">0원</strong></div>
+          <div id="nextHolePreviewText" class="text-[11px] text-emerald-400"></div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="window.goPrevHole()" id="btnPrevHole" class="px-4 py-2.5 rounded-xl bg-[#162a21] hover:bg-[#1e382c] border border-[#284a3a] text-emerald-100 text-sm font-bold transition active:scale-95 disabled:opacity-40">
+            이전 홀
+          </button>
+          <button type="button" onclick="window.completeAndNextHole()" id="btnNextHole" class="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#052e16] text-sm font-extrabold shadow-lg transition active:scale-95">
+            홀 완료 & 다음 홀 →
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. 등수/정산 탭 ==================== -->
+    <section id="tab-settlement" class="hidden space-y-5">
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="bg-[#112019] border border-[#1e382c] rounded-2xl p-3.5">
+          <div class="text-[11px] text-emerald-300/80">진행 홀</div>
+          <div class="text-xl font-extrabold text-white mt-0.5" id="kpiPlayedHoles">0 / 18H</div>
+        </div>
+        <div class="bg-[#112019] border border-[#1e382c] rounded-2xl p-3.5">
+          <div class="text-[11px] text-emerald-300/80">게임비 (1인)</div>
+          <div class="text-xl font-extrabold text-white mt-0.5" id="kpiGameFee">20,000원</div>
+        </div>
+        <div class="bg-[#112019] border border-[#1e382c] rounded-2xl p-3.5">
+          <div class="text-[11px] text-amber-300/90" id="kpiMuckTitle">총 누적 먹값 (5등 수령)</div>
+          <div class="text-xl font-extrabold text-amber-400 mt-0.5" id="kpiTotalMuck">0원</div>
+        </div>
+        <div class="bg-[#112019] border border-[#1e382c] rounded-2xl p-3.5">
+          <div class="text-[11px] text-emerald-300/80">타당 기본 / 먹내기</div>
+          <div class="text-sm font-extrabold text-white mt-1.5" id="kpiUnitSummary">1,000원 / 1,000원</div>
+        </div>
+      </div>
+
+      <!-- 1:1 핸디 포함 등수 산정 안내 -->
+      <div class="rounded-2xl bg-[#112019] border border-emerald-500/30 p-3.5 flex flex-wrap items-center justify-between gap-2">
+        <div class="text-xs text-emerald-100 leading-relaxed" id="settlementRuleNotice"></div>
+        <button type="button" onclick="window.resetAutoRankOrder()" class="text-[11px] font-bold px-2.5 py-1.5 rounded-lg bg-[#09120e] border border-[#1e382c] text-emerald-300 hover:text-white transition">
+          자동 순위로 재정렬
+        </button>
+      </div>
+
+      <!-- 등수 카드 & 벌칙 배정 -->
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between px-1">
+          <h2 class="text-sm font-extrabold text-white">최종 등수 & 벌칙 배정 (1:1 승수 기준)</h2>
+          <span class="text-[11px] text-emerald-300/70">동률 시 ▲▼ 버튼으로 조정</span>
+        </div>
+        <div id="rankingCardsList" class="space-y-2.5"></div>
+      </div>
+
+      <!-- 1:1 핸디 대결 매치업 요약 -->
+      <div class="bg-[#112019] border border-[#1e382c] rounded-2xl overflow-hidden">
+        <div class="px-4 py-3 border-b border-[#1e382c] bg-[#14261e]">
+          <h3 class="text-sm font-extrabold text-white">⚔️ 1:1 핸디 대결 매치업 요약</h3>
+          <p class="text-[11px] text-emerald-200/70 mt-0.5">A 조정타수(A타수 + 핸디[A][B]) vs B 타수 기준 승/패/무</p>
+        </div>
+        <div id="headToHeadSummary" class="p-3.5 grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+      </div>
+
+      <!-- 전체 누적 타당 최소 송금 정산 -->
+      <div class="bg-[#112019] border border-emerald-500/40 rounded-2xl overflow-hidden">
+        <div class="px-4 py-3 border-b border-[#1e382c] bg-[#142a20] flex items-center justify-between">
+          <h3 class="text-sm font-extrabold text-white">💸 전체 타당 누적 최소 송금 정산</h3>
+          <span class="text-[11px] text-emerald-300">완료된 홀 기준</span>
+        </div>
+        <div id="totalTransfersList" class="p-3.5 space-y-1.5"></div>
+      </div>
+
+      <!-- 최종 정산 요약 표 -->
+      <div class="bg-[#112019] border border-[#1e382c] rounded-2xl overflow-hidden">
+        <div class="px-4 py-3 border-b border-[#1e382c] bg-[#14261e]">
+          <h3 class="text-sm font-bold text-white">플레이어별 최종 정산표</h3>
+          <p class="text-[11px] text-emerald-200/70 mt-0.5">최종 합계 = 타당 내기 손익 - 먹내기 지출 + 먹값 수령액</p>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs sm:text-sm text-center border-collapse min-w-[580px]">
+            <thead class="bg-[#09120e] text-emerald-300 border-b border-[#1e382c]">
+              <tr>
+                <th class="py-2.5 px-2">순위</th>
+                <th class="py-2.5 px-2 text-left">이름</th>
+                <th class="py-2.5 px-2">1:1 전적</th>
+                <th class="py-2.5 px-2">보정 타수</th>
+                <th class="py-2.5 px-2">타당 손익</th>
+                <th class="py-2.5 px-2">먹내기 지출</th>
+                <th class="py-2.5 px-2">먹값 수령</th>
+                <th class="py-2.5 px-3 text-right">최종 합계</th>
+              </tr>
+            </thead>
+            <tbody id="settlementTableBody" class="divide-y divide-[#1a3026]"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <button type="button" onclick="window.copyKakaoSummary()" class="w-full py-3 rounded-xl bg-[#FEE500] hover:bg-[#f5dc00] text-[#191919] text-sm font-extrabold transition active:scale-[0.98] flex items-center justify-center gap-2 shadow-lg">
+        카톡 공유용 최종 정산서 복사
+      </button>
+    </section>
+
+    <!-- ==================== 3. 핸디 계산기 탭 ==================== -->
+    <section id="tab-handi" class="hidden space-y-5">
+      <div class="rounded-2xl bg-[#112019] border border-[#1e382c] shadow-xl overflow-hidden">
+        <div class="px-4 py-3.5 border-b border-[#1e382c] flex flex-wrap items-center justify-between gap-2 bg-[#14261e]">
+          <div>
+            <h2 class="text-sm sm:text-base font-extrabold text-white flex items-center gap-2">
+              <span class="inline-block w-2 h-2 rounded-full bg-emerald-400"></span>
+              라운드 순위 입력 & 핸디 반영
+            </h2>
+            <p class="text-[11px] text-emerald-200/70 mt-0.5">1등은 아래 전원에게 +1, ..., 꼴찌는 전원에게 -1 (미참여자는 전원에게 +1 부여)</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" onclick="window.applyAbsenteeHandi()" class="text-[11px] font-bold text-rose-300 hover:text-rose-200 px-2.5 py-1.5 rounded-lg bg-rose-500/15 border border-rose-400/40 transition active:scale-95">
+              미참여자 핸디(+1) 반영
+            </button>
+            <button type="button" onclick="window.loadCurrentRankToHandi()" class="text-[11px] font-bold text-amber-300 hover:text-amber-200 px-2.5 py-1.5 rounded-lg bg-amber-500/15 border border-amber-400/40 transition active:scale-95">
+              현재 순위 불러오기
+            </button>
+            <button type="button" onclick="window.clearHandiSelection()" class="text-[11px] text-emerald-300/80 hover:text-white px-2.5 py-1.5 rounded-lg bg-[#09120e] border border-[#1e382c] transition">
+              비우기
+            </button>
+          </div>
+        </div>
+
+        <div class="p-3.5 sm:p-4 space-y-4">
+          <div class="bg-[#09120e] rounded-xl p-3 border border-[#1c3328]">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-medium text-emerald-300">빠른 순서 클릭 (1등부터 차례대로 탭)</span>
+              <span id="handiQuickStatus" class="text-xs font-bold text-amber-400">1등을 선택하세요</span>
+            </div>
+            <div id="handiQuickPickButtons" class="grid grid-cols-3 sm:grid-cols-5 gap-2"></div>
+          </div>
+
+          <div id="handiRankingSelects" class="grid grid-cols-1 sm:grid-cols-5 gap-2.5"></div>
+
+          <div id="handiPreviewBox" class="hidden rounded-xl bg-emerald-950/50 border border-emerald-500/30 p-3">
+            <div class="text-xs font-bold text-emerald-400 mb-1">적용될 핸디 변화 미리보기</div>
+            <p id="handiPreviewText" class="text-xs text-emerald-100 leading-relaxed"></p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5 pt-1">
+            <button type="button" id="btnHandiApply" onclick="window.applyHandiResult()" class="flex-1 min-w-[160px] py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#052e16] font-extrabold text-sm shadow-lg transition active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed">
+              핸디 반영하기
+            </button>
+            <button type="button" id="btnHandiUndo" onclick="window.undoLastHandiRound()" class="py-2.5 px-3.5 rounded-xl bg-[#182e24] hover:bg-[#224133] border border-[#284a3a] text-emerald-100 font-bold text-xs sm:text-sm transition active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed">
+              직전 취소
+            </button>
+            <button type="button" onclick="window.openHandiEditModal()" class="py-2.5 px-3.5 rounded-xl bg-[#182e24] hover:bg-[#224133] border border-[#284a3a] text-emerald-200 font-bold text-xs sm:text-sm transition active:scale-[0.98]">
+              직접 수정 / 리셋
+            </button>
+            <button type="button" onclick="window.copyHandiKakao()" class="py-2.5 px-3.5 rounded-xl bg-[#FEE500] hover:bg-[#f5dc00] text-[#191919] font-extrabold text-xs sm:text-sm transition active:scale-[0.98]">
+              핸디표 카톡 복사
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 핸디 서브 탭 -->
+      <div class="flex items-center gap-2 border-b border-[#1e382c] pb-1">
+        <button type="button" onclick="window.switchHandiSubTab('cards')" id="handiSubBtn-cards" class="px-3.5 py-2 rounded-t-xl text-xs sm:text-sm font-bold transition bg-[#172b22] text-emerald-400 border border-b-0 border-[#1e382c]">
+          개인별 카드
+        </button>
+        <button type="button" onclick="window.switchHandiSubTab('matrix')" id="handiSubBtn-matrix" class="px-3.5 py-2 rounded-t-xl text-xs sm:text-sm font-medium transition text-emerald-200/70 hover:text-white border border-transparent">
+          전체 대진표 (표)
+        </button>
+        <button type="button" onclick="window.switchHandiSubTab('history')" id="handiSubBtn-history" class="px-3.5 py-2 rounded-t-xl text-xs sm:text-sm font-medium transition text-emerald-200/70 hover:text-white border border-transparent flex items-center gap-1.5">
+          변경 기록
+          <span id="handiHistoryBadge" class="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-900 text-emerald-300 font-bold">0</span>
+        </button>
+      </div>
+
+      <div id="handiSubContent-cards" class="space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-200/70 px-1">
+          <div class="flex items-center gap-4">
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span> 주는 핸디 (+)</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-400"></span> 받는 핸디 (-)</span>
+          </div>
+          <span id="handiLastUpdated" class="text-emerald-400/80"></span>
+        </div>
+        <div id="handiCardsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+      </div>
+
+      <div id="handiSubContent-matrix" class="hidden">
+        <div class="rounded-2xl bg-[#112019] border border-[#1e382c] overflow-hidden shadow-lg">
+          <div class="px-4 py-3 border-b border-[#1e382c] bg-[#14261e]">
+            <h3 class="text-sm font-bold text-white">전체 핸디 대진표</h3>
+            <p class="text-[11px] text-emerald-200/70 mt-0.5">가로(행) 선수 기준으로 세로(열) 선수에게 주는(+) / 받는(-) 핸디입니다.</p>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs sm:text-sm text-center border-collapse min-w-[440px]">
+              <thead id="handiMatrixHead" class="bg-[#09120e] text-emerald-300 border-b border-[#1e382c]"></thead>
+              <tbody id="handiMatrixBody" class="divide-y divide-[#1a3026]"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div id="handiSubContent-history" class="hidden space-y-2.5">
+        <div id="handiHistoryList" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. 스코어카드 / 설정 탭 ==================== -->
+    <section id="tab-settings" class="hidden space-y-5">
+      <!-- 전체 스코어카드 -->
+      <div class="bg-[#112019] border border-[#1e382c] rounded-2xl overflow-hidden">
+        <div class="px-4 py-3 border-b border-[#1e382c] bg-[#14261e] flex items-center justify-between">
+          <div>
+            <h3 class="text-sm font-bold text-white">1~18홀 전체 스코어카드</h3>
+            <p class="text-[11px] text-emerald-200/70">🔥 표시는 2배(배판) 적용 홀입니다.</p>
+          </div>
+          <span class="text-xs text-emerald-400 font-bold">가로 스크롤 →</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table id="fullScorecardTable" class="w-full text-xs text-center border-collapse min-w-[820px]"></table>
+        </div>
+      </div>
+
+      <!-- 기본 설정 -->
+      <div class="bg-[#112019] border border-[#1e382c] rounded-2xl p-4 sm:p-5 space-y-5">
+        <h3 class="text-base font-extrabold text-white border-b border-[#1e382c] pb-2.5">기본 설정 & 단가</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label class="block text-xs font-bold text-emerald-300 mb-1">타당 기본 단가 (원)</label>
+            <input type="number" id="setStrokeFee" step="500" class="w-full rounded-xl bg-[#09120e] border border-[#244334] text-white font-bold px-3 py-2 text-sm focus:outline-none focus:border-emerald-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-emerald-300 mb-1">1인 게임비 (원)</label>
+            <input type="number" id="setGameFee" step="1000" class="w-full rounded-xl bg-[#09120e] border border-[#244334] text-white font-bold px-3 py-2 text-sm focus:outline-none focus:border-emerald-400" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-emerald-300 mb-2">먹내기 항목별 1회 단가 (원)</label>
+          <div id="muckFeeInputs" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+        </div>
+        <button type="button" onclick="window.saveAllSettings()" class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#052e16] font-extrabold text-sm transition active:scale-[0.98]">
+          설정 저장
+        </button>
+      </div>
+
+      <!-- 라운드 초기화 -->
+      <div class="bg-rose-950/20 border border-rose-500/30 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div class="text-sm font-bold text-rose-300">라운드 스코어 초기화</div>
+          <div class="text-xs text-rose-200/70">1~18홀 스코어와 먹내기 기록만 지웁니다. (핸디표와 단가는 유지)</div>
+        </div>
+        <button type="button" onclick="window.openResetModal()" class="px-4 py-2.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/50 text-rose-200 text-xs font-bold transition">
+          라운드 초기화
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- 라운드 초기화 확인 모달 -->
+  <div id="resetModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="w-full max-w-sm rounded-2xl bg-[#112019] border border-[#284a3a] p-5 shadow-2xl space-y-4">
+      <h3 class="text-base font-extrabold text-white">정말 라운드를 초기화할까요?</h3>
+      <p class="text-xs text-emerald-200/80 leading-relaxed">
+        1~18홀 타수 및 먹내기 기록이 삭제됩니다. (핸디 매트릭스와 단가 설정은 유지됩니다.)
+      </p>
+      <div class="flex items-center gap-2 pt-1">
+        <button type="button" onclick="window.closeResetModal()" class="flex-1 py-2.5 rounded-xl bg-[#1a2f25] text-emerald-100 text-sm font-bold">취소</button>
+        <button type="button" onclick="window.confirmResetRound()" class="flex-1 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-sm font-extrabold">초기화</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 핸디 직접 수정 / 초기화 모달 -->
+  <div id="handiEditModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="w-full max-w-md rounded-2xl bg-[#112019] border border-[#284a3a] shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-[#1e382c] flex items-center justify-between bg-[#14261e]">
+        <h3 class="text-base font-extrabold text-white">핸디 직접 수정 / 초기화</h3>
+        <button type="button" onclick="window.closeHandiEditModal()" class="text-emerald-300/70 hover:text-white p-1">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="p-5 space-y-4">
+        <p class="text-xs text-emerald-200/80">두 선수를 선택하여 수정하면 상대방 쪽 부호도 자동으로 대칭 반영됩니다.</p>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-emerald-300 mb-1">기준 선수 (A)</label>
+            <select id="handiEditA" onchange="window.syncHandiEditValue()" class="w-full rounded-xl bg-[#09120e] border border-[#244334] text-white px-3 py-2 text-sm focus:outline-none focus:border-emerald-400"></select>
+          </div>
+          <div>
+            <label class="block text-xs text-emerald-300 mb-1">상대 선수 (B)</label>
+            <select id="handiEditB" onchange="window.syncHandiEditValue()" class="w-full rounded-xl bg-[#09120e] border border-[#244334] text-white px-3 py-2 text-sm focus:outline-none focus:border-emerald-400"></select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs text-emerald-300 mb-1">A 기준 B에 대한 핸디 (+면 A가 줌, -면 A가 받음)</label>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="window.adjustHandiEditVal(-1)" class="w-10 h-10 rounded-xl bg-[#182e24] border border-[#284a3a] text-white font-bold text-lg hover:bg-[#224133]">-</button>
+            <input type="number" id="handiEditValue" class="flex-1 text-center rounded-xl bg-[#09120e] border border-[#244334] text-white font-bold text-base py-2 focus:outline-none focus:border-emerald-400" />
+            <button type="button" onclick="window.adjustHandiEditVal(1)" class="w-10 h-10 rounded-xl bg-[#182e24] border border-[#284a3a] text-white font-bold text-lg hover:bg-[#224133]">+</button>
+          </div>
+        </div>
+        <button type="button" onclick="window.saveHandiManualEdit()" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#052e16] font-extrabold text-sm transition">
+          수정 내용 저장
+        </button>
+        <div class="border-t border-[#1e382c] pt-4">
+          <p class="text-xs text-rose-300/90 mb-2">핸디 기록을 지우고 초기 기본값으로 되돌립니다.</p>
+          <button type="button" onclick="window.confirmHandiReset()" class="w-full py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 font-bold text-sm transition">
+            핸디 초기 기본값으로 리셋
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 토스트 알림 -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 translate-y-2">
+    <div id="toastInner" class="px-4 py-2.5 rounded-xl bg-emerald-400 text-[#052e16] font-extrabold text-xs sm:text-sm shadow-xl whitespace-nowrap">
+      알림
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const PLAYERS = ['최중광', '고동완', '유병호', '오대관', '김형중'];
+      const DEFAULT_PARS = [4, 4, 3, 5, 4, 4, 3, 5, 4,  4, 4, 3, 5, 4, 4, 3, 5, 4];
+      const INITIAL_HANDI_MATRIX = {
+        '최중광': { '고동완': 4, '유병호': 1, '오대관': 11, '김형중': 15 },
+        '고동완': { '최중광': -4, '유병호': -3, '오대관': 7, '김형중': 9 },
+        '유병호': { '최중광': -1, '고동완': 3, '오대관': 7, '김형중': 9 },
+        '오대관': { '최중광': -11, '고동완': -7, '유병호': -7, '김형중': 3 },
+        '김형중': { '최중광': -15, '고동완': -9, '유병호': -9, '오대관': -3 }
+      };
+      const MUCK_ITEMS = [
+        { key: 'mulligan', label: '멀리건' },
+        { key: 'ob', label: 'OB' },
+        { key: 'penalty', label: '페널티' },
+        { key: 'bunker', label: '벙커' },
+        { key: 'threePutt', label: '쓰리퍼팅' },
+        { key: 'yangpa', label: '양파' }
+      ];
+      const RANK_RULES_5 = [
+        { rank: 1, title: '1등', badge: 'bg-amber-400/20 text-amber-300 border-amber-400/40', ruleText: '모두 무료' },
+        { rank: 2, title: '2등', badge: 'bg-slate-300/20 text-slate-200 border-slate-300/40', ruleText: '커피 사기' },
+        { rank: 3, title: '3등', badge: 'bg-orange-400/20 text-orange-300 border-orange-400/40', ruleText: '2명 게임비 내기' },
+        { rank: 4, title: '4등', badge: 'bg-emerald-400/15 text-emerald-300 border-emerald-400/30', ruleText: '3명 게임비 내기' },
+        { rank: 5, title: '5등', badge: 'bg-rose-400/20 text-rose-300 border-rose-400/40', ruleText: '점심식사 내기 + 먹값 100% 수령!' }
+      ];
+      const RANK_RULES_4 = [
+        { rank: 1, title: '1등', badge: 'bg-amber-400/20 text-amber-300 border-amber-400/40', ruleText: '커피 내기' },
+        { rank: 2, title: '2등', badge: 'bg-slate-300/20 text-slate-200 border-slate-300/40', ruleText: '자기 게임비' },
+        { rank: 3, title: '3등', badge: 'bg-orange-400/20 text-orange-300 border-orange-400/40', ruleText: '3명분 게임비 + 먹값 50% 수령!' },
+        { rank: 4, title: '4등', badge: 'bg-rose-400/20 text-rose-300 border-rose-400/40', ruleText: '점심식사 내기 + 먹값 50% 수령!' }
+      ];
+
+      function createEmptyHole(par) {
+        return {
+          par,
+          completed: false,
+          manualDouble: null,
+          scores: [par, par, par, par, par],
+          mucks: Array.from({ length: 5 }, () => ({
+            mulligan: false,
+            ob: false,
+            penalty: false,
+            bunker: false,
+            threePutt: false,
+            yangpa: false
+          }))
+        };
+      }
+
+      const state = {
+        activeMask: [true, true, true, true, true],
+        settings: {
+          strokeFee: 1000,
+          gameFee: 20000,
+          muckFees: {
+            mulligan: 1000,
+            ob: 1000,
+            penalty: 1000,
+            bunker: 1000,
+            threePutt: 1000,
+            yangpa: 1000
+          }
+        },
+        holes: DEFAULT_PARS.map(par => createEmptyHole(par)),
+        handiMatrix: JSON.parse(JSON.stringify(INITIAL_HANDI_MATRIX)),
+        handiHistory: [],
+        handiLastDiff: null,
+        manualRankOrder: null
+      };
+
+      let currentHoleIdx = 0;
+      let currentTab = 'input';
+      let handiSelectedRanking = [];
+      let toastTimer = null;
+
+      function getActiveIndices() {
+        const res = [];
+        for (let i = 0; i < 5; i++) {
+          if (state.activeMask[i]) res.push(i);
+        }
+        return res;
+      }
+
+      function getActivePlayers() {
+        return getActiveIndices().map(i => PLAYERS[i]);
+      }
+
+      function getAbsentIndices() {
+        const res = [];
+        for (let i = 0; i < 5; i++) {
+          if (!state.activeMask[i]) res.push(i);
+        }
+        return res;
+      }
+
+      function isFourPlayerMode() {
+        return getActiveIndices().length === 4;
+      }
+
+      function formatWon(n) { return `${Math.round(n).toLocaleString('ko-KR')}원`; }
+      function formatSignedWon(n) {
+        if (n > 0) return `+${Math.round(n).toLocaleString('ko-KR')}원`;
+        if (n < 0) return `${Math.round(n).toLocaleString('ko-KR')}원`;
+        return '0원';
+      }
+      function formatSignedNum(n) { return n > 0 ? `+${n}` : `${n}`; }
+
+      function showToast(msg, isError) {
+        const el = document.getElementById('toast');
+        const inner = document.getElementById('toastInner');
+        inner.textContent = msg;
+        inner.className = isError
+          ? 'px-4 py-2.5 rounded-xl bg-rose-500 text-white font-extrabold text-xs sm:text-sm shadow-xl whitespace-nowrap'
+          : 'px-4 py-2.5 rounded-xl bg-emerald-400 text-[#052e16] font-extrabold text-xs sm:text-sm shadow-xl whitespace-nowrap';
+        el.classList.remove('opacity-0', 'translate-y-2');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add('opacity-0', 'translate-y-2'), 2200);
+      }
+
+      function copyTextToClipboard(text, successMsg) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast(successMsg || '복사되었습니다!');
+        } catch (e) {
+          showToast('복사에 실패했습니다.', true);
+        }
+        document.body.removeChild(ta);
+      }
+
+      function getHandiVal(aName, bName) {
+        if (aName === bName) return 0;
+        if (state.handiMatrix[aName] && typeof state.handiMatrix[aName][bName] === 'number') {
+          return state.handiMatrix[aName][bName];
+        }
+        return 0;
+      }
+
+      function getScoreLabel(score, par, isYangpa) {
+        if (isYangpa) return { text: '양파', color: 'text-rose-400 bg-rose-500/15 border-rose-500/30' };
+        const diff = score - par;
+        if (diff <= -2) return { text: '이글+', color: 'text-amber-300 bg-amber-500/20 border-amber-400/40' };
+        if (diff === -1) return { text: '버디', color: 'text-sky-300 bg-sky-500/20 border-sky-400/40' };
+        if (diff === 0) return { text: '파', color: 'text-emerald-300 bg-emerald-500/15 border-emerald-500/30' };
+        if (diff === 1) return { text: '보기', color: 'text-slate-200 bg-slate-500/15 border-slate-500/30' };
+        if (diff === 2) return { text: '더블', color: 'text-orange-300 bg-orange-500/15 border-orange-500/30' };
+        if (diff === 3) return { text: '트리플', color: 'text-rose-300 bg-rose-500/15 border-rose-500/30' };
+        return { text: diff === 4 ? '콰드로' : `+${diff}`, color: 'text-rose-400 bg-rose-500/20 border-rose-500/40' };
+      }
+
+      function isAllActiveTied(holeObj) {
+        const idxs = getActiveIndices();
+        if (idxs.length < 2) return false;
+        const first = holeObj.scores[idxs[0]];
+        return idxs.every(i => holeObj.scores[i] === first);
+      }
+
+      function getHoleDoubleInfo(holeIdx) {
+        const h = state.holes[holeIdx];
+        if (h.manualDouble !== null) {
+          return { isDouble: h.manualDouble, reasons: h.manualDouble ? ['수동 2배'] : [] };
+        }
+        const idxs = getActiveIndices();
+        const activeScores = idxs.map(i => h.scores[i]);
+        const activeMucks = idxs.map(i => h.mucks[i]);
+
+        const reasons = [];
+        if (activeScores.some(s => s <= h.par - 1)) reasons.push('버디 (이번 홀 2배)');
+        if (activeMucks.some(m => m.yangpa)) {
+          reasons.push('양파 (이번 홀 2배)');
+        } else {
+          if (h.par === 3 && activeScores.some(s => s >= 5)) reasons.push('파3 더블+ (이번 홀 2배)');
+          if (h.par === 4 && activeScores.some(s => s >= 7)) reasons.push('파4 트리플+ (이번 홀 2배)');
+          if (h.par === 5 && activeScores.some(s => s >= 9)) reasons.push('파5 콰드로+ (이번 홀 2배)');
+        }
+
+        const counts = {};
+        activeScores.forEach(s => { counts[s] = (counts[s] || 0) + 1; });
+        const maxTie = Math.max(...Object.values(counts));
+        if (idxs.length === 5 && maxTie === 4) {
+          reasons.push('4명 동점 (이번 홀 2배)');
+        }
+
+        if (holeIdx > 0 && state.holes[holeIdx - 1].completed && isAllActiveTied(state.holes[holeIdx - 1])) {
+          reasons.push('전 홀 전원 동점 (이월 2배)');
+        }
+
+        return { isDouble: reasons.length > 0, reasons };
+      }
+
+      function calcPlayerMuck(m) {
+        let amt = 0;
+        if (m.mulligan) amt += state.settings.muckFees.mulligan;
+        if (!m.mulligan && m.ob) amt += state.settings.muckFees.ob;
+        if (!m.mulligan && m.penalty) amt += state.settings.muckFees.penalty;
+        if (m.bunker) amt += state.settings.muckFees.bunker;
+        if (m.threePutt) amt += state.settings.muckFees.threePutt;
+        if (m.yangpa) amt += state.settings.muckFees.yangpa;
+        return amt;
+      }
+
+      function computeMinTransfers(nets, activeIdxs) {
+        const creditors = [];
+        const debtors = [];
+        activeIdxs.forEach(i => {
+          if (nets[i] > 0) creditors.push({ pIdx: i, amount: nets[i] });
+          else if (nets[i] < 0) debtors.push({ pIdx: i, amount: -nets[i] });
+        });
+        creditors.sort((a, b) => b.amount - a.amount);
+        debtors.sort((a, b) => b.amount - a.amount);
+
+        const transfers = [];
+        let ci = 0;
+        let di = 0;
+        while (ci < creditors.length && di < debtors.length) {
+          const sendAmt = Math.min(creditors[ci].amount, debtors[di].amount);
+          if (sendAmt > 0) transfers.push({ from: debtors[di].pIdx, to: creditors[ci].pIdx, amount: sendAmt });
+          creditors[ci].amount -= sendAmt;
+          debtors[di].amount -= sendAmt;
+          if (creditors[ci].amount === 0) ci++;
+          if (debtors[di].amount === 0) di++;
+        }
+        return transfers;
+      }
+
+      function calculateHoleInstant(holeIdx) {
+        const h = state.holes[holeIdx];
+        const activeIdxs = getActiveIndices();
+        const dInfo = getHoleDoubleInfo(holeIdx);
+        const unit = state.settings.strokeFee * (dInfo.isDouble ? 2 : 1);
+        const effScores = h.scores.map(s => (s <= h.par - 1 ? s - 1 : s));
+        const nets = [0, 0, 0, 0, 0];
+
+        for (let a = 0; a < activeIdxs.length; a++) {
+          for (let b = a + 1; b < activeIdxs.length; b++) {
+            const i = activeIdxs[a];
+            const j = activeIdxs[b];
+            const diff = effScores[j] - effScores[i];
+            if (diff !== 0) {
+              nets[i] += diff * unit;
+              nets[j] -= diff * unit;
+            }
+          }
+        }
+
+        const transfers = computeMinTransfers(nets, activeIdxs);
+        const muckDetails = [];
+        let holeMuckTotal = 0;
+
+        activeIdxs.forEach(i => {
+          const m = h.mucks[i];
+          const items = [];
+          if (m.mulligan) items.push('멀리건');
+          if (!m.mulligan && m.ob) items.push('OB');
+          if (!m.mulligan && m.penalty) items.push('페널티');
+          if (m.bunker) items.push('벙커');
+          if (m.threePutt) items.push('쓰리퍼팅');
+          if (m.yangpa) items.push('양파');
+          const amt = calcPlayerMuck(m);
+          if (items.length > 0) {
+            muckDetails.push({ pIdx: i, items, amount: amt });
+            holeMuckTotal += amt;
+          }
+        });
+
+        let cumulativeMuck = 0;
+        state.holes.forEach((holeObj, idx) => {
+          if (idx !== holeIdx && !holeObj.completed) return;
+          activeIdxs.forEach(i => { cumulativeMuck += calcPlayerMuck(holeObj.mucks[i]); });
+        });
+
+        const nextIsDouble = isAllActiveTied(h);
+        return { dInfo, unit, nets, transfers, muckDetails, holeMuckTotal, cumulativeMuck, nextIsDouble, activeIdxs };
+      }
+
+      function calculateFullStats() {
+        const activeIdxs = getActiveIndices();
+        const is4 = activeIdxs.length === 4;
+        const totalStrokes = [0, 0, 0, 0, 0];
+        const strokeMoneyNet = [0, 0, 0, 0, 0];
+        const muckPaid = [0, 0, 0, 0, 0];
+        let playedHolesCount = 0;
+
+        state.holes.forEach((h, hIdx) => {
+          if (!h.completed) return;
+          playedHolesCount++;
+          const { isDouble } = getHoleDoubleInfo(hIdx);
+          const unit = state.settings.strokeFee * (isDouble ? 2 : 1);
+          const effScores = h.scores.map(s => (s <= h.par - 1 ? s - 1 : s));
+
+          activeIdxs.forEach(i => {
+            totalStrokes[i] += effScores[i];
+            muckPaid[i] += calcPlayerMuck(h.mucks[i]);
+          });
+          for (let a = 0; a < activeIdxs.length; a++) {
+            for (let b = a + 1; b < activeIdxs.length; b++) {
+              const i = activeIdxs[a];
+              const j = activeIdxs[b];
+              const diff = effScores[j] - effScores[i];
+              if (diff !== 0) {
+                strokeMoneyNet[i] += diff * unit;
+                strokeMoneyNet[j] -= diff * unit;
+              }
+            }
+          }
+        });
+
+        const records = PLAYERS.map(() => ({ wins: 0, draws: 0, losses: 0, points: 0, matchups: [] }));
+        activeIdxs.forEach(i => {
+          activeIdxs.forEach(j => {
+            if (i === j) return;
+            const handi = getHandiVal(PLAYERS[i], PLAYERS[j]);
+            const adjA = totalStrokes[i] + handi;
+            const bScore = totalStrokes[j];
+            let result = 'draw';
+            if (adjA < bScore) {
+              result = 'win';
+              records[i].wins++;
+              records[i].points += 1;
+            } else if (adjA > bScore) {
+              result = 'loss';
+              records[i].losses++;
+            } else {
+              records[i].draws++;
+              records[i].points += 0.5;
+            }
+            records[i].matchups.push({ oppIdx: j, oppName: PLAYERS[j], handi, adjA, bScore, result });
+          });
+        });
+
+        const autoRankOrder = [...activeIdxs].sort((a, b) => {
+          if (records[b].points !== records[a].points) return records[b].points - records[a].points;
+          if (records[b].wins !== records[a].wins) return records[b].wins - records[a].wins;
+          return totalStrokes[a] - totalStrokes[b];
+        });
+
+        const validManual = Array.isArray(state.manualRankOrder) &&
+          state.manualRankOrder.length === activeIdxs.length &&
+          state.manualRankOrder.every(idx => activeIdxs.includes(idx));
+        const rankOrder = validManual ? state.manualRankOrder : autoRankOrder;
+
+        const totalMuckPot = activeIdxs.reduce((sum, i) => sum + muckPaid[i], 0);
+        const totalTransfers = computeMinTransfers(strokeMoneyNet, activeIdxs);
+
+        return { activeIdxs, is4, playedHolesCount, totalStrokes, strokeMoneyNet, muckPaid, totalMuckPot, totalTransfers, records, autoRankOrder, rankOrder };
+      }
+
+      function getMuckShareForRank(rIdx, totalMuckPot, is4) {
+        if (is4) {
+          if (rIdx === 2) return Math.floor(totalMuckPot / 2);
+          if (rIdx === 3) return totalMuckPot - Math.floor(totalMuckPot / 2);
+          return 0;
+        }
+        return rIdx === 4 ? totalMuckPot : 0;
+      }
+
+      function renderHeader() {
+        const activeIdxs = getActiveIndices();
+        const is4 = activeIdxs.length === 4;
+        const badge = document.getElementById('modeBadge');
+        badge.textContent = is4 ? '4인 모드' : '5인 모드';
+        badge.className = is4
+          ? 'inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/20 text-amber-300 border border-amber-500/40'
+          : 'inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+        document.getElementById('headerSubText').textContent =
+          `참여 ${activeIdxs.length}명 · 타당 ${formatWon(state.settings.strokeFee)}${is4 ? ' · 먹값 3·4등 50:50' : ''}`;
+
+        document.getElementById('participantToggleBar').innerHTML = PLAYERS.map((name, i) => {
+          const active = state.activeMask[i];
+          return `
+            <button type="button" onclick="window.toggleParticipant(${i})"
+              class="shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition active:scale-95 ${
+                active
+                  ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200'
+                  : 'bg-rose-950/40 border-rose-500/40 text-rose-300 line-through opacity-75'
+              }">
+              ${name}${active ? '' : ' (불참)'}
+            </button>
+          `;
+        }).join('');
+      }
+
+      function renderCurrentTab() {
+        renderHeader();
+        ['input', 'settlement', 'handi', 'settings'].forEach(t => {
+          document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== currentTab);
+          const btn = document.getElementById(`tabBtn-${t}`);
+          btn.className = t === currentTab
+            ? 'flex-1 py-2.5 text-[11px] sm:text-sm font-extrabold border-b-2 border-emerald-400 text-emerald-400 transition'
+            : 'flex-1 py-2.5 text-[11px] sm:text-sm font-bold border-b-2 border-transparent text-emerald-200/60 hover:text-white transition';
+        });
+        if (currentTab === 'input') renderHoleInputView();
+        if (currentTab === 'settlement') renderSettlementView();
+        if (currentTab === 'handi') renderHandiView();
+        if (currentTab === 'settings') renderSettingsView();
+      }
+
+      function renderHoleInputView() {
+        const activeIdxs = getActiveIndices();
+        const is4 = activeIdxs.length === 4;
+
+        document.getElementById('holeSelectorBar').innerHTML = state.holes.map((h, i) => {
+          const active = i === currentHoleIdx;
+          const dInfo = getHoleDoubleInfo(i);
+          return `
+            <button type="button" onclick="window.selectHole(${i})"
+              class="shrink-0 relative px-3 py-1.5 rounded-xl text-xs font-extrabold border transition ${
+                active
+                  ? 'bg-emerald-500 text-[#052e16] border-emerald-400 shadow'
+                  : h.completed
+                    ? 'bg-[#172e23] text-emerald-300 border-[#28523e]'
+                    : 'bg-[#09120e] text-emerald-100/60 border-[#1a3025]'
+              }">
+              ${i + 1}H${dInfo.isDouble ? '<span class="absolute -top-1.5 -right-1 text-[10px]">🔥</span>' : ''}
+            </button>
+          `;
+        }).join('');
+
+        const hole = state.holes[currentHoleIdx];
+        document.getElementById('currentHoleTitle').textContent = `${currentHoleIdx + 1}H`;
+        document.querySelectorAll('#parButtons button').forEach(btn => {
+          const p = Number(btn.dataset.par);
+          btn.className = p === hole.par
+            ? 'px-2.5 py-1 rounded-lg text-xs font-extrabold bg-emerald-500 text-[#052e16] transition'
+            : 'px-2.5 py-1 rounded-lg text-xs font-bold text-emerald-200/70 hover:text-white transition';
+        });
+
+        const dInfo = getHoleDoubleInfo(currentHoleIdx);
+        const unitMoney = state.settings.strokeFee * (dInfo.isDouble ? 2 : 1);
+        document.getElementById('currentHoleUnitMoney').textContent = formatWon(unitMoney);
+
+        const btnDouble = document.getElementById('btnDoubleToggle');
+        if (dInfo.isDouble) {
+          btnDouble.className = 'px-3 py-1.5 rounded-xl text-xs font-extrabold border bg-amber-500/20 border-amber-400 text-amber-300 transition flex items-center gap-1';
+          btnDouble.textContent = '🔥 2배(배판) 적용중';
+        } else {
+          btnDouble.className = 'px-3 py-1.5 rounded-xl text-xs font-bold border bg-[#09120e] border-[#1e382c] text-emerald-200/70 hover:text-white transition flex items-center gap-1';
+          btnDouble.textContent = '1배 (수동 2배 켜기)';
+        }
+
+        const reasonBanner = document.getElementById('doubleReasonBanner');
+        if (dInfo.isDouble && dInfo.reasons.length > 0) {
+          reasonBanner.classList.remove('hidden');
+          document.getElementById('doubleReasonText').textContent = `이번 홀 2배 사유: ${dInfo.reasons.join(', ')}`;
+        } else {
+          reasonBanner.classList.add('hidden');
+        }
+
+        let holeMuckSum = 0;
+        document.getElementById('playerHoleCards').innerHTML = activeIdxs.map((pIdx, orderIdx) => {
+          const name = PLAYERS[pIdx];
+          const score = hole.scores[pIdx];
+          const m = hole.mucks[pIdx];
+          const sLabel = getScoreLabel(score, hole.par, m.yangpa);
+          const pMuck = calcPlayerMuck(m);
+          holeMuckSum += pMuck;
+
+          const muckButtonsHtml = MUCK_ITEMS.map(item => {
+            const isDisabled = m.mulligan && (item.key === 'ob' || item.key === 'penalty');
+            const isActive = m[item.key] && !isDisabled;
+            return `
+              <button type="button" onclick="window.toggleMuck(${pIdx}, '${item.key}')" ${isDisabled ? 'disabled' : ''}
+                class="py-2 px-1.5 rounded-lg text-[11px] font-bold border transition active:scale-95 ${
+                  isDisabled
+                    ? 'bg-[#0b1510] border-[#192b22] text-emerald-900 cursor-not-allowed line-through'
+                    : isActive
+                      ? 'bg-amber-500/20 border-amber-400 text-amber-300 shadow-sm'
+                      : 'bg-[#09120e] border-[#1e382c] text-emerald-200/70 hover:text-white'
+                }">
+                ${item.label}
+              </button>
+            `;
+          }).join('');
+
+          return `
+            <div class="bg-[#112019] border border-[#1e382c] rounded-2xl p-3.5 sm:p-4 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-6 h-6 rounded-lg bg-emerald-500/20 text-emerald-400 text-xs font-extrabold flex items-center justify-center shrink-0">${orderIdx + 1}</span>
+                  <span class="text-base font-extrabold text-white truncate">${name}</span>
+                  <span class="px-2 py-0.5 rounded-md text-[11px] font-bold border ${sLabel.color} shrink-0">${sLabel.text}</span>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button type="button" onclick="window.changeScore(${pIdx}, -1)" class="w-9 h-9 rounded-xl bg-[#182e24] hover:bg-[#224133] border border-[#284a3a] text-white font-extrabold text-lg active:scale-95">-</button>
+                  <input type="number" value="${score}" onchange="window.setScoreDirect(${pIdx}, this.value)"
+                    class="w-11 h-9 text-center rounded-xl bg-[#09120e] border border-[#264738] text-white font-extrabold text-base focus:outline-none focus:border-emerald-400" />
+                  <button type="button" onclick="window.changeScore(${pIdx}, 1)" class="w-9 h-9 rounded-xl bg-[#182e24] hover:bg-[#224133] border border-[#284a3a] text-white font-extrabold text-lg active:scale-95">+</button>
+                </div>
+              </div>
+              <div>
+                <div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5">${muckButtonsHtml}</div>
+                <div class="flex items-center justify-between mt-1.5 text-[10px]">
+                  <span class="${m.mulligan ? 'text-amber-300/90' : 'text-emerald-300/50'}">
+                    ${m.mulligan ? '※ 멀리건 사용으로 OB·페널티 자동 해제됨' : '멀리건 선택 시 OB·페널티 중복 방지'}
+                  </span>
+                  <span class="font-bold text-amber-300">${pMuck > 0 ? `+${formatWon(pMuck)}` : ''}</span>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        document.getElementById('currentHoleMuckTotal').textContent = formatWon(holeMuckSum);
+        document.getElementById('instantMuckTitle').textContent = is4
+          ? '🍽️ 이번 홀 먹내기 정산 (3·4등 50:50 분할 적립)'
+          : '🍽️ 이번 홀 먹내기 정산 (5등 100% 수령 적립)';
+
+        const previewEl = document.getElementById('nextHolePreviewText');
+        if (currentHoleIdx < 17) {
+          previewEl.textContent = isAllActiveTied(hole)
+            ? `🔥 이대로 완료하면 다음 홀(${currentHoleIdx + 2}H) 2배(배판): 전원 동점!`
+            : `다음 홀(${currentHoleIdx + 2}H) 일반(1배) 예정 (전원 동점 시에만 다음 홀 배판)`;
+        } else {
+          previewEl.textContent = '마지막 18홀입니다. 완료 후 정산 탭을 확인하세요!';
+        }
+
+        document.getElementById('btnPrevHole').disabled = currentHoleIdx === 0;
+        document.getElementById('btnNextHole').textContent = currentHoleIdx === 17 ? '18홀 완료 & 정산 보기' : '홀 완료 & 다음 홀 →';
+
+        renderHoleInstantPanel();
+      }
+
+      function renderHoleInstantPanel() {
+        const info = calculateHoleInstant(currentHoleIdx);
+        const hole = state.holes[currentHoleIdx];
+        document.getElementById('instantTitle').textContent = `${currentHoleIdx + 1}H (Par ${hole.par}) 즉시 정산`;
+        document.getElementById('instantUnitLabel').textContent = `타당 ${formatWon(info.unit)}${info.dInfo.isDouble ? ' (2배)' : ''}`;
+
+        const badges = [];
+        if (info.dInfo.isDouble) {
+          badges.push(`<span class="px-2 py-0.5 rounded-lg bg-amber-500/20 border border-amber-400/50 text-amber-300 text-[11px] font-extrabold">🔥 2배: ${info.dInfo.reasons.join(', ')}</span>`);
+        } else {
+          badges.push(`<span class="px-2 py-0.5 rounded-lg bg-[#09120e] border border-[#1e382c] text-emerald-300 text-[11px] font-bold">기본 1배</span>`);
+        }
+        if (currentHoleIdx < 17 && info.nextIsDouble) {
+          badges.push(`<span class="px-2 py-0.5 rounded-lg bg-rose-500/20 border border-rose-400/50 text-rose-300 text-[11px] font-extrabold">🔥 전원 동점 (다음 홀 2배 예고)</span>`);
+        }
+        document.getElementById('instantBadges').innerHTML = badges.join('');
+
+        document.getElementById('instantTransfersList').innerHTML = info.transfers.length === 0
+          ? '<div class="text-xs text-emerald-200/70 text-center py-1">타당 주고받을 금액이 없습니다.</div>'
+          : info.transfers.map(t => `
+            <div class="flex items-center justify-between text-xs sm:text-sm py-1.5 px-2.5 rounded-lg bg-[#112019] border border-[#1a3327]">
+              <div class="flex items-center gap-1.5 font-bold">
+                <span class="text-rose-300">${PLAYERS[t.from]}</span>
+                <span class="text-emerald-400">→</span>
+                <span class="text-emerald-300">${PLAYERS[t.to]}</span>
+              </div>
+              <span class="font-extrabold text-white tabular-nums">${formatWon(t.amount)}</span>
+            </div>
+          `).join('');
+
+        document.getElementById('instantPlayerNets').innerHTML = info.activeIdxs.map(idx => {
+          const net = info.nets[idx];
+          const isBirdie = hole.scores[idx] <= hole.par - 1;
+          const netColor = net > 0 ? 'text-emerald-400' : net < 0 ? 'text-rose-400' : 'text-slate-300';
+          return `
+            <div class="rounded-xl bg-[#09120e] border border-[#1e382c] p-2 text-center">
+              <div class="text-[11px] text-emerald-100 font-bold truncate">${PLAYERS[idx]}${isBirdie ? ' 🐦' : ''}</div>
+              <div class="text-xs sm:text-sm font-extrabold tabular-nums mt-0.5 ${netColor}">${formatSignedWon(net)}</div>
+            </div>
+          `;
+        }).join('');
+
+        document.getElementById('instantMuckTotalsLabel').textContent = `이번 홀 ${formatWon(info.holeMuckTotal)} · 누적 ${formatWon(info.cumulativeMuck)}`;
+        document.getElementById('instantMuckList').innerHTML = info.muckDetails.length === 0
+          ? '<div class="text-xs text-emerald-200/70 text-center py-1">이번 홀 먹내기 해당자가 없습니다.</div>'
+          : info.muckDetails.map(d => `
+            <div class="flex items-center justify-between text-xs py-1.5 px-2.5 rounded-lg bg-[#112019] border border-[#2a3320]">
+              <div class="min-w-0">
+                <span class="font-extrabold text-white">${PLAYERS[d.pIdx]}</span>
+                <span class="text-amber-200/80 ml-1.5">${d.items.join(', ')}</span>
+              </div>
+              <span class="font-extrabold text-amber-400 tabular-nums shrink-0 ml-2">${formatWon(d.amount)}</span>
+            </div>
+          `).join('');
+      }
+
+      function renderSettlementView() {
+        const stats = calculateFullStats();
+        const rules = stats.is4 ? RANK_RULES_4 : RANK_RULES_5;
+
+        document.getElementById('kpiPlayedHoles').textContent = `${stats.playedHolesCount} / 18H`;
+        document.getElementById('kpiGameFee').textContent = formatWon(state.settings.gameFee);
+        document.getElementById('kpiMuckTitle').textContent = stats.is4 ? '총 누적 먹값 (3·4등 50:50)' : '총 누적 먹값 (5등 수령)';
+        document.getElementById('kpiTotalMuck').textContent = formatWon(stats.totalMuckPot);
+        document.getElementById('kpiUnitSummary').textContent = `${formatWon(state.settings.strokeFee)} / ${formatWon(state.settings.muckFees.mulligan)}`;
+
+        document.getElementById('settlementRuleNotice').innerHTML = stats.is4
+          ? `<strong class="text-amber-300">👥 4인 모드 적용중:</strong> 1등 커피 / 2등 자기 게임비 / 3등 3명분 게임비+<strong>먹값 50%</strong> / 4등 점심식사+<strong>먹값 50%</strong>`
+          : `<strong class="text-emerald-400">🏆 5인 모드 적용중:</strong> 1등 무료 / 2등 커피 / 3등 2명 게임비 / 4등 3명 게임비 / 5등 점심식사+<strong>먹값 100%</strong>`;
+
+        document.getElementById('rankingCardsList').innerHTML = stats.rankOrder.map((pIdx, rIdx) => {
+          const rule = rules[rIdx];
+          const rec = stats.records[pIdx];
+          const isMuckReceiver = stats.is4 ? (rIdx === 2 || rIdx === 3) : (rIdx === 4);
+          const gameFeeLabel = (!stats.is4 && rIdx === 2)
+            ? ` (${formatWon(state.settings.gameFee * 2)})`
+            : (!stats.is4 && rIdx === 3)
+              ? ` (${formatWon(state.settings.gameFee * 3)})`
+              : (stats.is4 && rIdx === 2)
+                ? ` (${formatWon(state.settings.gameFee * 3)})`
+                : '';
+
+          return `
+            <div class="bg-[#112019] border ${isMuckReceiver ? 'border-amber-500/40' : 'border-[#1e382c]'} rounded-2xl p-3.5 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold border ${rule.badge} shrink-0">${rule.title}</span>
+                <div class="min-w-0">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-sm sm:text-base font-extrabold text-white">${PLAYERS[pIdx]}</span>
+                    <span class="text-xs font-bold text-emerald-400">${rec.wins}승 ${rec.draws}무 ${rec.losses}패</span>
+                    <span class="text-[11px] text-emerald-200/70 tabular-nums">(보정 ${stats.totalStrokes[pIdx]}타)</span>
+                  </div>
+                  <div class="text-xs font-bold ${isMuckReceiver ? 'text-amber-300' : 'text-emerald-200/80'} mt-0.5">
+                    ${rule.ruleText}${gameFeeLabel}
+                  </div>
+                </div>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" onclick="window.moveRank(${rIdx}, -1)" ${rIdx === 0 ? 'disabled' : ''} class="w-8 h-8 rounded-lg bg-[#182e24] border border-[#284a3a] text-xs text-white disabled:opacity-30">▲</button>
+                <button type="button" onclick="window.moveRank(${rIdx}, 1)" ${rIdx === stats.rankOrder.length - 1 ? 'disabled' : ''} class="w-8 h-8 rounded-lg bg-[#182e24] border border-[#284a3a] text-xs text-white disabled:opacity-30">▼</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        document.getElementById('headToHeadSummary').innerHTML = stats.rankOrder.map(pIdx => {
+          const rec = stats.records[pIdx];
+          const rows = rec.matchups.map(m => {
+            const badge = m.result === 'win'
+              ? '<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-extrabold text-[10px]">승</span>'
+              : m.result === 'loss'
+                ? '<span class="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 font-extrabold text-[10px]">패</span>'
+                : '<span class="px-1.5 py-0.5 rounded bg-slate-500/20 text-slate-200 font-extrabold text-[10px]">무</span>';
+            return `
+              <div class="flex items-center justify-between text-xs py-1 px-2 rounded-lg bg-[#09120e] border border-[#1a3026]">
+                <div class="flex items-center gap-1.5">
+                  ${badge}
+                  <span class="font-bold text-white">${m.oppName}</span>
+                  <span class="text-[10px] text-emerald-300/70">(핸디 ${formatSignedNum(m.handi)})</span>
+                </div>
+                <span class="tabular-nums text-[11px] text-emerald-100">${m.adjA} vs ${m.bScore}</span>
+              </div>
+            `;
+          }).join('');
+          return `
+            <div class="rounded-xl bg-[#0e1b15] border border-[#1e382c] p-3 space-y-1.5">
+              <div class="flex items-center justify-between pb-1.5 border-b border-[#1e382c]">
+                <span class="text-sm font-extrabold text-white">${PLAYERS[pIdx]}</span>
+                <span class="text-xs font-bold text-emerald-400">${rec.wins}승 ${rec.draws}무 ${rec.losses}패 (${rec.points}점)</span>
+              </div>
+              <div class="space-y-1">${rows}</div>
+            </div>
+          `;
+        }).join('');
+
+        document.getElementById('totalTransfersList').innerHTML = stats.totalTransfers.length === 0
+          ? '<div class="text-xs text-emerald-200/70 text-center py-2">누적 타당 송금 내역이 없습니다.</div>'
+          : stats.totalTransfers.map(t => `
+            <div class="flex items-center justify-between text-xs sm:text-sm py-2 px-3 rounded-xl bg-[#09120e] border border-[#1a3327]">
+              <div class="flex items-center gap-2 font-bold">
+                <span class="text-rose-300">${PLAYERS[t.from]}</span>
+                <span class="text-emerald-400">→</span>
+                <span class="text-emerald-300">${PLAYERS[t.to]}</span>
+              </div>
+              <span class="font-extrabold text-white tabular-nums">${formatWon(t.amount)}</span>
+            </div>
+          `).join('');
+
+        document.getElementById('settlementTableBody').innerHTML = stats.rankOrder.map((pIdx, rIdx) => {
+          const rec = stats.records[pIdx];
+          const net = stats.strokeMoneyNet[pIdx];
+          const mPaid = stats.muckPaid[pIdx];
+          const mGet = getMuckShareForRank(rIdx, stats.totalMuckPot, stats.is4);
+          const finalSum = net - mPaid + mGet;
+          return `
+            <tr class="hover:bg-[#162920]">
+              <td class="py-3 px-2 font-bold ${rIdx === 0 ? 'text-amber-400' : rIdx === stats.rankOrder.length - 1 ? 'text-rose-400' : 'text-emerald-300'}">${rIdx + 1}등</td>
+              <td class="py-3 px-2 text-left font-extrabold text-white">${PLAYERS[pIdx]}</td>
+              <td class="py-3 px-2 text-xs font-bold text-emerald-300">${rec.wins}승${rec.draws > 0 ? `${rec.draws}무` : ''}${rec.losses}패</td>
+              <td class="py-3 px-2 tabular-nums text-emerald-100">${stats.totalStrokes[pIdx]}</td>
+              <td class="py-3 px-2 tabular-nums font-bold ${net >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${formatSignedWon(net)}</td>
+              <td class="py-3 px-2 tabular-nums text-rose-300">${mPaid > 0 ? `-${formatWon(mPaid)}` : '0원'}</td>
+              <td class="py-3 px-2 tabular-nums font-bold text-amber-400">${mGet > 0 ? `+${formatWon(mGet)}` : '-'}</td>
+              <td class="py-3 px-3 text-right tabular-nums font-extrabold ${finalSum >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${formatSignedWon(finalSum)}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      function syncHandiSelectionLength() {
+        const activeNames = getActivePlayers();
+        if (handiSelectedRanking.length !== activeNames.length) {
+          handiSelectedRanking = Array(activeNames.length).fill('');
+        } else {
+          handiSelectedRanking = handiSelectedRanking.map(n => activeNames.includes(n) ? n : '');
+        }
+      }
+
+      function renderHandiView() {
+        syncHandiSelectionLength();
+        const activeNames = getActivePlayers();
+        const statusEl = document.getElementById('handiQuickStatus');
+        const nextEmptyIdx = handiSelectedRanking.findIndex(p => p === '');
+        statusEl.textContent = nextEmptyIdx === -1 ? `1~${activeNames.length}등 선택 완료!` : `${nextEmptyIdx + 1}등을 선택하세요`;
+        statusEl.className = nextEmptyIdx === -1 ? 'text-xs font-bold text-emerald-400' : 'text-xs font-bold text-amber-400';
+
+        document.getElementById('handiQuickPickButtons').innerHTML = activeNames.map(name => {
+          const rIdx = handiSelectedRanking.indexOf(name);
+          const sel = rIdx !== -1;
+          return `
+            <button type="button" onclick="window.handiQuickPick('${name}')"
+              class="relative py-2 px-2 rounded-xl text-xs sm:text-sm font-bold border transition active:scale-95 ${
+                sel ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200' : 'bg-[#13251d] border-[#234133] text-white hover:bg-[#1a3328]'
+              }">
+              ${sel ? `<span class="absolute -top-2 -right-1.5 w-5 h-5 rounded-full bg-emerald-400 text-[#052e16] text-[10px] font-extrabold flex items-center justify-center shadow">${rIdx + 1}</span>` : ''}
+              ${name}
+            </button>
+          `;
+        }).join('');
+
+        const badgeStyles = [
+          'bg-amber-400/20 text-amber-300 border-amber-400/40',
+          'bg-slate-300/20 text-slate-200 border-slate-300/40',
+          'bg-orange-400/20 text-orange-300 border-orange-400/40',
+          'bg-emerald-400/15 text-emerald-300 border-emerald-400/30',
+          'bg-rose-400/15 text-rose-300 border-rose-400/30'
+        ];
+        document.getElementById('handiRankingSelects').innerHTML = activeNames.map((_, idx) => `
+          <div class="bg-[#09120e] rounded-xl p-2 border border-[#1e382c]">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[11px] font-bold px-1.5 py-0.5 rounded border ${badgeStyles[idx] || badgeStyles[4]}">${idx + 1}등</span>
+              <span class="text-[10px] text-emerald-300/70">${idx === 0 ? `${activeNames.length - 1}명 +1` : idx === activeNames.length - 1 ? '전원 -1' : `${activeNames.length - 1 - idx}명 +1`}</span>
+            </div>
+            <select onchange="window.onHandiRankSelect(${idx}, this.value)"
+              class="w-full rounded-lg bg-[#152820] border border-[#264738] text-white text-xs sm:text-sm font-bold px-2 py-1.5 focus:outline-none focus:border-emerald-400">
+              <option value="">선택</option>
+              ${activeNames.map(p => `<option value="${p}" ${handiSelectedRanking[idx] === p ? 'selected' : ''}>${p}</option>`).join('')}
+            </select>
+          </div>
+        `).join('');
+
+        const allSelected = handiSelectedRanking.length > 0 && handiSelectedRanking.every(p => p !== '');
+        document.getElementById('btnHandiApply').disabled = !allSelected;
+        const previewBox = document.getElementById('handiPreviewBox');
+        if (!allSelected) {
+          previewBox.classList.add('hidden');
+        } else {
+          previewBox.classList.remove('hidden');
+          document.getElementById('handiPreviewText').innerHTML = handiSelectedRanking.map((p, i) => {
+            const gives = handiSelectedRanking.slice(i + 1);
+            const gets = handiSelectedRanking.slice(0, i);
+            if (gives.length === activeNames.length - 1) return `<strong>${i + 1}등 ${p}</strong>: 전원에게 +1`;
+            if (gets.length === activeNames.length - 1) return `<strong>${i + 1}등 ${p}</strong>: 전원에게 -1`;
+            return `<strong>${i + 1}등 ${p}</strong>: ${gives.join(', ')}에게 +1 / ${gets.join(', ')}에게 -1`;
+          }).join('<br>');
+        }
+
+        document.getElementById('handiHistoryBadge').textContent = state.handiHistory.length;
+        document.getElementById('handiLastUpdated').textContent = state.handiHistory.length > 0 ? `최근 반영: ${state.handiHistory[0].date}` : '초기 기본값 상태';
+        document.getElementById('btnHandiUndo').disabled = state.handiHistory.length === 0;
+
+        document.getElementById('handiCardsGrid').innerHTML = PLAYERS.map((owner, idx) => {
+          const rows = PLAYERS.filter(p => p !== owner).map(opp => {
+            const val = getHandiVal(owner, opp);
+            const dVal = state.handiLastDiff ? state.handiLastDiff[`${owner}->${opp}`] : 0;
+            const color = val > 0 ? 'text-emerald-400' : val < 0 ? 'text-rose-400' : 'text-slate-300';
+            const badge = dVal ? `<span class="ml-1.5 text-[10px] font-extrabold px-1.5 py-0.5 rounded ${dVal > 0 ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}">${dVal > 0 ? '+1' : '-1'}</span>` : '';
+            return `
+              <div class="flex items-center justify-between px-3 py-1.5 rounded-xl border ${dVal ? 'bg-emerald-500/10 border-emerald-500/30' : 'bg-[#09120e] border-transparent'}">
+                <span class="text-xs sm:text-sm font-medium text-emerald-50">${opp}</span>
+                <div class="flex items-center"><span class="text-sm sm:text-base font-extrabold tabular-nums ${color}">${formatSignedNum(val)}</span>${badge}</div>
+              </div>
+            `;
+          }).join('');
+          const isAbsent = !state.activeMask[idx];
+          return `
+            <div class="rounded-2xl bg-[#112019] border ${isAbsent ? 'border-rose-500/40' : 'border-[#1e382c]'} p-3.5 shadow-md">
+              <div class="flex items-center justify-between pb-2.5 mb-2.5 border-b border-[#1e382c]">
+                <h3 class="text-sm sm:text-base font-extrabold text-white flex items-center gap-2">
+                  <span class="w-5 h-5 rounded-md bg-emerald-500/20 text-emerald-400 text-[11px] flex items-center justify-center font-bold">${idx + 1}</span>
+                  ${owner}${isAbsent ? ' <span class="text-[10px] text-rose-300 font-bold">(불참)</span>' : ''}
+                </h3>
+                <span class="text-[10px] text-emerald-300/60">기준 핸디</span>
+              </div>
+              <div class="space-y-1.5">${rows}</div>
+            </div>
+          `;
+        }).join('');
+
+        document.getElementById('handiMatrixHead').innerHTML = `
+          <tr>
+            <th class="py-2.5 px-3 text-left font-bold text-emerald-400 sticky left-0 bg-[#09120e]">기준 \\ 상대</th>
+            ${PLAYERS.map(p => `<th class="py-2.5 px-2 font-bold text-white">${p}</th>`).join('')}
+          </tr>
+        `;
+        document.getElementById('handiMatrixBody').innerHTML = PLAYERS.map(rowP => `
+          <tr class="hover:bg-[#162920]">
+            <td class="py-2.5 px-3 text-left font-bold text-emerald-100 sticky left-0 bg-[#112019]">${rowP}</td>
+            ${PLAYERS.map(colP => {
+              if (rowP === colP) return '<td class="py-2.5 px-2 text-emerald-800 font-bold">-</td>';
+              const val = getHandiVal(rowP, colP);
+              const c = val > 0 ? 'text-emerald-400 font-bold' : val < 0 ? 'text-rose-400 font-bold' : 'text-slate-300';
+              return `<td class="py-2.5 px-2 tabular-nums ${c}">${formatSignedNum(val)}</td>`;
+            }).join('')}
+          </tr>
+        `).join('');
+
+        document.getElementById('handiHistoryList').innerHTML = state.handiHistory.length === 0
+          ? '<div class="rounded-2xl bg-[#112019] border border-[#1e382c] p-8 text-center text-emerald-200/60 text-xs">아직 반영된 핸디 변경 기록이 없습니다.</div>'
+          : state.handiHistory.map((item, idx) => `
+            <div class="rounded-2xl bg-[#112019] border border-[#1e382c] p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <span class="px-2 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-400 text-xs font-bold">#${state.handiHistory.length - idx}</span>
+                <span class="text-xs text-emerald-200/80">${item.date}</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                ${item.type === 'absent'
+                  ? `<span class="text-xs font-bold text-rose-300">미참여자 핸디(+1): ${item.absents.join(', ')} → 참여자 전원 +1</span>`
+                  : item.ranking.map((name, rIdx) => `
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-bold bg-[#09120e] border border-[#1e382c]">
+                      <span class="${rIdx === 0 ? 'text-amber-400' : rIdx === item.ranking.length - 1 ? 'text-rose-400' : 'text-emerald-400'}">${rIdx + 1}등</span>
+                      <span class="text-white">${name}</span>
+                    </span>
+                  `).join('')}
+              </div>
+            </div>
+          `).join('');
+      }
+
+      function renderSettingsView() {
+        const table = document.getElementById('fullScorecardTable');
+        const headerCols = state.holes.map((h, i) => `<th class="py-2 px-1.5 border-r border-[#1a3026] ${h.completed ? 'text-emerald-300' : 'text-emerald-800'}">${i + 1}${getHoleDoubleInfo(i).isDouble ? '🔥' : ''}</th>`).join('');
+        const parCols = state.holes.map(h => `<td class="py-1.5 px-1.5 border-r border-[#1a3026] text-emerald-400/80 font-bold">${h.par}</td>`).join('');
+        const playerRows = getActiveIndices().map(pIdx => {
+          const name = PLAYERS[pIdx];
+          let sum = 0;
+          const scoreCols = state.holes.map(h => {
+            if (!h.completed) return '<td class="py-2 px-1.5 border-r border-[#1a3026] text-emerald-900">-</td>';
+            const s = h.scores[pIdx];
+            sum += s;
+            const color = s <= h.par - 1 ? 'text-sky-300 font-extrabold' : s === h.par ? 'text-emerald-300' : 'text-rose-300';
+            return `<td class="py-2 px-1.5 border-r border-[#1a3026] tabular-nums ${color}">${s}</td>`;
+          }).join('');
+          return `
+            <tr class="border-t border-[#1a3026] hover:bg-[#162920]">
+              <td class="py-2 px-2 text-left font-bold text-white sticky left-0 bg-[#112019] border-r border-[#1e382c]">${name}</td>
+              ${scoreCols}
+              <td class="py-2 px-2 font-extrabold text-amber-300 tabular-nums">${sum}</td>
+            </tr>
+          `;
+        }).join('');
+        table.innerHTML = `
+          <thead class="bg-[#09120e] border-b border-[#1e382c]">
+            <tr><th class="py-2 px-2 text-left text-emerald-400 sticky left-0 bg-[#09120e] border-r border-[#1e382c]">홀</th>${headerCols}<th class="py-2 px-2 text-amber-400">합계</th></tr>
+            <tr class="bg-[#0e1b15] text-[11px]"><td class="py-1.5 px-2 text-left font-bold text-emerald-300 sticky left-0 bg-[#0e1b15] border-r border-[#1e382c]">Par</td>${parCols}<td class="py-1.5 px-2 font-bold text-emerald-300">${state.holes.reduce((a, b) => a + b.par, 0)}</td></tr>
+          </thead>
+          <tbody>${playerRows}</tbody>
+        `;
+
+        document.getElementById('setStrokeFee').value = state.settings.strokeFee;
+        document.getElementById('setGameFee').value = state.settings.gameFee;
+        document.getElementById('muckFeeInputs').innerHTML = MUCK_ITEMS.map(item => `
+          <div class="bg-[#09120e] border border-[#1e382c] rounded-xl p-2.5">
+            <label class="block text-[11px] text-emerald-300/80 mb-1">${item.label}</label>
+            <input type="number" id="muckFee-${item.key}" value="${state.settings.muckFees[item.key]}" step="500"
+              class="w-full bg-transparent text-white font-bold text-sm focus:outline-none" />
+          </div>
+        `).join('');
+      }
+
+      // ==================== 전역(window) 등록 ====================
+      window.switchTab = function (tab) {
+        currentTab = tab;
+        renderCurrentTab();
+      };
+
+      window.toggleParticipant = function (pIdx) {
+        const currentCount = getActiveIndices().length;
+        if (state.activeMask[pIdx] && currentCount <= 4) {
+          showToast('최소 4명은 참여해야 합니다.', true);
+          return;
+        }
+        state.activeMask[pIdx] = !state.activeMask[pIdx];
+        state.manualRankOrder = null;
+        renderCurrentTab();
+        const afterCount = getActiveIndices().length;
+        showToast(`${PLAYERS[pIdx]} ${state.activeMask[pIdx] ? '참여' : '불참'} 처리 (${afterCount}인 모드)`);
+      };
+
+      window.selectHole = function (idx) {
+        currentHoleIdx = idx;
+        renderHoleInputView();
+      };
+
+      window.setHolePar = function (par) {
+        const h = state.holes[currentHoleIdx];
+        const oldPar = h.par;
+        h.par = par;
+        if (!h.completed) h.scores = h.scores.map(s => (s === oldPar ? par : s));
+        renderHoleInputView();
+      };
+
+      window.toggleHoleDouble = function () {
+        const h = state.holes[currentHoleIdx];
+        h.manualDouble = !getHoleDoubleInfo(currentHoleIdx).isDouble;
+        renderHoleInputView();
+      };
+
+      window.changeScore = function (pIdx, delta) {
+        const h = state.holes[currentHoleIdx];
+        h.scores[pIdx] = Math.max(1, h.scores[pIdx] + delta);
+        renderHoleInputView();
+      };
+
+      window.setScoreDirect = function (pIdx, val) {
+        const h = state.holes[currentHoleIdx];
+        const parsed = parseInt(val, 10);
+        h.scores[pIdx] = isNaN(parsed) || parsed < 1 ? h.par : parsed;
+        renderHoleInputView();
+      };
+
+      window.toggleMuck = function (pIdx, key) {
+        const m = state.holes[currentHoleIdx].mucks[pIdx];
+        if (m.mulligan && (key === 'ob' || key === 'penalty')) return;
+        m[key] = !m[key];
+        if (key === 'mulligan' && m.mulligan) {
+          m.ob = false;
+          m.penalty = false;
+        }
+        renderHoleInputView();
+      };
+
+      window.goPrevHole = function () {
+        if (currentHoleIdx > 0) {
+          currentHoleIdx--;
+          renderHoleInputView();
+        }
+      };
+
+      window.completeAndNextHole = function () {
+        state.holes[currentHoleIdx].completed = true;
+        if (currentHoleIdx < 17) {
+          currentHoleIdx++;
+          renderHoleInputView();
+          showToast(`${currentHoleIdx}H 완료!`);
+        } else {
+          currentTab = 'settlement';
+          renderCurrentTab();
+          showToast('18홀 라운드 완료! 최종 정산을 확인하세요.');
+        }
+      };
+
+      window.moveRank = function (rIdx, dir) {
+        const stats = calculateFullStats();
+        const targetIdx = rIdx + dir;
+        if (targetIdx < 0 || targetIdx >= stats.rankOrder.length) return;
+        const newOrder = [...stats.rankOrder];
+        const temp = newOrder[rIdx];
+        newOrder[rIdx] = newOrder[targetIdx];
+        newOrder[targetIdx] = temp;
+        state.manualRankOrder = newOrder;
+        renderSettlementView();
+      };
+
+      window.resetAutoRankOrder = function () {
+        state.manualRankOrder = null;
+        renderSettlementView();
+        showToast('1:1 핸디 승수 기반 자동 순위로 재정렬되었습니다.');
+      };
+
+      window.switchHandiSubTab = function (sub) {
+        ['cards', 'matrix', 'history'].forEach(t => {
+          document.getElementById(`handiSubContent-${t}`).classList.toggle('hidden', t !== sub);
+          document.getElementById(`handiSubBtn-${t}`).className = t === sub
+            ? 'px-3.5 py-2 rounded-t-xl text-xs sm:text-sm font-bold transition bg-[#172b22] text-emerald-400 border border-b-0 border-[#1e382c] flex items-center gap-1.5'
+            : 'px-3.5 py-2 rounded-t-xl text-xs sm:text-sm font-medium transition text-emerald-200/70 hover:text-white border border-transparent flex items-center gap-1.5';
+        });
+      };
+
+      window.handiQuickPick = function (name) {
+        const idx = handiSelectedRanking.indexOf(name);
+        if (idx !== -1) handiSelectedRanking[idx] = '';
+        else {
+          const emptyIdx = handiSelectedRanking.findIndex(p => p === '');
+          if (emptyIdx !== -1) handiSelectedRanking[emptyIdx] = name;
+        }
+        renderHandiView();
+      };
+
+      window.onHandiRankSelect = function (rankIdx, newPlayer) {
+        if (!newPlayer) handiSelectedRanking[rankIdx] = '';
+        else {
+          const prevIdx = handiSelectedRanking.indexOf(newPlayer);
+          const oldPlayer = handiSelectedRanking[rankIdx];
+          if (prevIdx !== -1 && prevIdx !== rankIdx) handiSelectedRanking[prevIdx] = oldPlayer;
+          handiSelectedRanking[rankIdx] = newPlayer;
+        }
+        renderHandiView();
+      };
+
+      window.clearHandiSelection = function () {
+        handiSelectedRanking = Array(getActivePlayers().length).fill('');
+        renderHandiView();
+      };
+
+      window.loadCurrentRankToHandi = function () {
+        const stats = calculateFullStats();
+        handiSelectedRanking = stats.rankOrder.map(pIdx => PLAYERS[pIdx]);
+        renderHandiView();
+        showToast('등수/정산 탭의 현재 1:1 순위를 불러왔습니다!');
+      };
+
+      window.applyAbsenteeHandi = function () {
+        const absentIdxs = getAbsentIndices();
+        if (absentIdxs.length === 0) {
+          showToast('상단 참여 선택에서 불참자를 먼저 선택하세요.', true);
+          return;
+        }
+        const activeIdxs = getActiveIndices();
+        const diff = {};
+        absentIdxs.forEach(aIdx => {
+          const absentName = PLAYERS[aIdx];
+          activeIdxs.forEach(pIdx => {
+            const pName = PLAYERS[pIdx];
+            state.handiMatrix[absentName][pName] = getHandiVal(absentName, pName) + 1;
+            state.handiMatrix[pName][absentName] = getHandiVal(pName, absentName) - 1;
+            diff[`${absentName}->${pName}`] = 1;
+            diff[`${pName}->${absentName}`] = -1;
+          });
+        });
+        const now = new Date();
+        const dateStr = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        state.handiHistory.unshift({
+          id: Date.now(),
+          type: 'absent',
+          date: dateStr,
+          absents: absentIdxs.map(i => PLAYERS[i]),
+          actives: activeIdxs.map(i => PLAYERS[i])
+        });
+        state.handiLastDiff = diff;
+        renderHandiView();
+        showToast(`미참여자(${absentIdxs.map(i => PLAYERS[i]).join(', ')}) 핸디 +1 반영 완료!`);
+      };
+
+      window.applyHandiResult = function () {
+        if (!handiSelectedRanking.every(p => p !== '')) return;
+        const diff = {};
+        for (let i = 0; i < handiSelectedRanking.length; i++) {
+          for (let j = i + 1; j < handiSelectedRanking.length; j++) {
+            const h = handiSelectedRanking[i];
+            const l = handiSelectedRanking[j];
+            state.handiMatrix[h][l] = getHandiVal(h, l) + 1;
+            state.handiMatrix[l][h] = getHandiVal(l, h) - 1;
+            diff[`${h}->${l}`] = 1;
+            diff[`${l}->${h}`] = -1;
+          }
+        }
+        const now = new Date();
+        const dateStr = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        state.handiHistory.unshift({ id: Date.now(), type: 'round', date: dateStr, ranking: [...handiSelectedRanking] });
+        state.handiLastDiff = diff;
+        handiSelectedRanking = Array(getActivePlayers().length).fill('');
+        renderHandiView();
+        showToast('핸디가 반영되었습니다!');
+      };
+
+      window.undoLastHandiRound = function () {
+        if (state.handiHistory.length === 0) return;
+        const last = state.handiHistory.shift();
+        if (last.type === 'absent') {
+          last.absents.forEach(aName => {
+            last.actives.forEach(pName => {
+              state.handiMatrix[aName][pName] -= 1;
+              state.handiMatrix[pName][aName] += 1;
+            });
+          });
+        } else {
+          const r = last.ranking;
+          for (let i = 0; i < r.length; i++) {
+            for (let j = i + 1; j < r.length; j++) {
+              state.handiMatrix[r[i]][r[j]] -= 1;
+              state.handiMatrix[r[j]][r[i]] += 1;
+            }
+          }
+        }
+        state.handiLastDiff = null;
+        renderHandiView();
+        showToast('직전 핸디 반영을 취소했습니다.');
+      };
+
+      window.openHandiEditModal = function () {
+        const selA = document.getElementById('handiEditA');
+        const selB = document.getElementById('handiEditB');
+        selA.innerHTML = PLAYERS.map(p => `<option value="${p}">${p}</option>`).join('');
+        selB.innerHTML = PLAYERS.map(p => `<option value="${p}">${p}</option>`).join('');
+        selB.value = PLAYERS[1];
+        window.syncHandiEditValue();
+        document.getElementById('handiEditModal').classList.remove('hidden');
+      };
+      window.closeHandiEditModal = function () { document.getElementById('handiEditModal').classList.add('hidden'); };
+      window.syncHandiEditValue = function () {
+        const a = document.getElementById('handiEditA').value;
+        const b = document.getElementById('handiEditB').value;
+        const input = document.getElementById('handiEditValue');
+        if (a === b) { input.value = 0; input.disabled = true; }
+        else { input.disabled = false; input.value = getHandiVal(a, b); }
+      };
+      window.adjustHandiEditVal = function (delta) {
+        const input = document.getElementById('handiEditValue');
+        if (!input.disabled) input.value = parseInt(input.value || 0, 10) + delta;
+      };
+      window.saveHandiManualEdit = function () {
+        const a = document.getElementById('handiEditA').value;
+        const b = document.getElementById('handiEditB').value;
+        if (a === b) return showToast('서로 다른 두 선수를 선택하세요.', true);
+        const val = parseInt(document.getElementById('handiEditValue').value, 10);
+        if (isNaN(val)) return showToast('올바른 숫자를 입력하세요.', true);
+        state.handiMatrix[a][b] = val;
+        state.handiMatrix[b][a] = -val;
+        state.handiLastDiff = null;
+        renderHandiView();
+        window.closeHandiEditModal();
+        showToast(`${a} ↔ ${b} 핸디가 수정되었습니다.`);
+      };
+      window.confirmHandiReset = function () {
+        state.handiMatrix = JSON.parse(JSON.stringify(INITIAL_HANDI_MATRIX));
+        state.handiHistory = [];
+        state.handiLastDiff = null;
+        handiSelectedRanking = Array(getActivePlayers().length).fill('');
+        renderHandiView();
+        window.closeHandiEditModal();
+        showToast('핸디가 초기 기본값으로 리셋되었습니다.');
+      };
+
+      window.saveAllSettings = function () {
+        state.settings.strokeFee = Math.max(0, parseInt(document.getElementById('setStrokeFee').value || 1000, 10));
+        state.settings.gameFee = Math.max(0, parseInt(document.getElementById('setGameFee').value || 20000, 10));
+        MUCK_ITEMS.forEach(item => {
+          state.settings.muckFees[item.key] = Math.max(0, parseInt(document.getElementById(`muckFee-${item.key}`).value || 1000, 10));
+        });
+        renderCurrentTab();
+        showToast('설정이 저장되었습니다!');
+      };
+
+      window.copyCurrentHoleSettlement = function () {
+        const info = calculateHoleInstant(currentHoleIdx);
+        const hole = state.holes[currentHoleIdx];
+        let text = `[${currentHoleIdx + 1}H (Par ${hole.par}) 즉시 정산]\n`;
+        text += `적용 배수: ${info.dInfo.isDouble ? `2배 (${info.dInfo.reasons.join(', ')})` : '1배'} / 타당 ${formatWon(info.unit)}\n--------------------\n▶ 타당 송금:\n`;
+        if (info.transfers.length === 0) text += '  주고받을 금액 없음\n';
+        else info.transfers.forEach(t => { text += `  ${PLAYERS[t.from]} → ${PLAYERS[t.to]} : ${formatWon(t.amount)}\n`; });
+        text += `▶ 이번 홀 먹내기 (${formatWon(info.holeMuckTotal)}):\n`;
+        if (info.muckDetails.length === 0) text += '  해당 없음\n';
+        else info.muckDetails.forEach(d => { text += `  ${PLAYERS[d.pIdx]}: ${d.items.join(', ')} (${formatWon(d.amount)})\n`; });
+        text += `▶ 누적 먹값: ${formatWon(info.cumulativeMuck)}\n`;
+        if (currentHoleIdx < 17 && info.nextIsDouble) text += `🔥 다음 홀(${currentHoleIdx + 2}H) 2배 예고: 전원 동점!`;
+        copyTextToClipboard(text, `${currentHoleIdx + 1}H 정산 결과가 복사되었습니다!`);
+      };
+
+      window.copyKakaoSummary = function () {
+        const stats = calculateFullStats();
+        const rules = stats.is4 ? RANK_RULES_4 : RANK_RULES_5;
+        const now = new Date();
+        const dateStr = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')}`;
+        let text = `[스크린골프 최종 정산서] (${dateStr} / ${stats.is4 ? '4인 모드' : '5인 모드'})\n진행: ${stats.playedHolesCount}홀 / 타당 ${formatWon(state.settings.strokeFee)} / 게임비 ${formatWon(state.settings.gameFee)}\n총 누적 먹값: ${formatWon(stats.totalMuckPot)}${stats.is4 ? ' (3·4등 50:50)' : ' (5등 100%)'}\n------------------------\n`;
+        stats.rankOrder.forEach((pIdx, rIdx) => {
+          const rec = stats.records[pIdx];
+          const net = stats.strokeMoneyNet[pIdx];
+          const mPaid = stats.muckPaid[pIdx];
+          const mGet = getMuckShareForRank(rIdx, stats.totalMuckPot, stats.is4);
+          const finalSum = net - mPaid + mGet;
+          text += `${rIdx + 1}등 ${PLAYERS[pIdx]} (${rec.wins}승${rec.draws > 0 ? `${rec.draws}무` : ''}${rec.losses}패 / 보정 ${stats.totalStrokes[pIdx]}타) : ${rules[rIdx].ruleText}\n`;
+          text += `  타당 ${formatSignedWon(net)} / 먹값 -${formatWon(mPaid)}${mGet > 0 ? ` / 수령 +${formatWon(mGet)}` : ''} => 최종 ${formatSignedWon(finalSum)}\n`;
+        });
+        if (stats.totalTransfers.length > 0) {
+          text += '------------------------\n▶ 전체 타당 최소 송금:\n';
+          stats.totalTransfers.forEach(t => { text += `  ${PLAYERS[t.from]} → ${PLAYERS[t.to]} : ${formatWon(t.amount)}\n`; });
+        }
+        copyTextToClipboard(text, '최종 정산서가 복사되었습니다!');
+      };
+
+      window.copyHandiKakao = function () {
+        const now = new Date();
+        const dateStr = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')}`;
+        let text = `[스크린골프 핸디 현황] (${dateStr})\n`;
+        if (state.handiHistory.length > 0) {
+          const last = state.handiHistory[0];
+          if (last.type === 'absent') text += `최근 반영: 미참여자(${last.absents.join(', ')}) 핸디 +1\n`;
+          else text += `최근 경기: ${last.ranking.map((p, i) => `${i + 1}등 ${p}`).join(' / ')}\n`;
+        }
+        text += '--------------------\n';
+        PLAYERS.forEach((owner, idx) => {
+          text += `${idx + 1}. ${owner}\n`;
+          PLAYERS.filter(p => p !== owner).forEach(opp => { text += `${opp} ${formatSignedNum(getHandiVal(owner, opp))}\n`; });
+          text += '\n';
+        });
+        copyTextToClipboard(text, '핸디표가 복사되었습니다!');
+      };
+
+      window.openResetModal = function () { document.getElementById('resetModal').classList.remove('hidden'); };
+      window.closeResetModal = function () { document.getElementById('resetModal').classList.add('hidden'); };
+      window.confirmResetRound = function () {
+        state.holes = DEFAULT_PARS.map(par => createEmptyHole(par));
+        state.manualRankOrder = null;
+        currentHoleIdx = 0;
+        window.closeResetModal();
+        currentTab = 'input';
+        renderCurrentTab();
+        showToast('라운드 스코어가 초기화되었습니다.');
+      };
+
+      renderCurrentTab();
+    })();
+  </script>
+</body>
+</html>
